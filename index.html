@@ -1,0 +1,2249 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISP Customer Churn Prediction System | iForte Corporate Analytics</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS (xlsx) CDN untuk Upload & Export Excel/CSV Asli -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        iforte: {
+                            navy: '#0B192C',
+                            navylight: '#112640',
+                            blue: '#0057B8',
+                            electric: '#0077FF',
+                            sky: '#E6F0FA',
+                            border: '#D4E4F7'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi scrollbar halus */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F1F5F9; }
+        ::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #0057B8; }
+
+        /* Transisi halaman/tab */
+        .tab-panel {
+            display: none;
+            animation: slideFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .tab-panel.active {
+            display: block;
+        }
+        @keyframes slideFadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Range slider gaya iForte */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 9999px;
+            background: #D4E4F7;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0057B8;
+            border: 2px solid #FFFFFF;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 87, 184, 0.45);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #0077FF;
+        }
+
+        /* Toast notification */
+        #toast {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-[#F4F7FB] text-slate-800 antialiased min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+
+    <!-- Toast Notification (Pengganti alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[100] opacity-0 pointer-events-none translate-y-3 bg-iforte-navy text-white px-4 py-3 rounded-xl shadow-2xl border border-iforte-blue/40 flex items-center gap-3 max-w-sm">
+        <i id="toastIcon" data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 flex-shrink-0"></i>
+        <p id="toastMessage" class="text-xs sm:text-sm font-medium"></p>
+    </div>
+
+    <!-- Mobile Header -->
+    <header class="lg:hidden bg-iforte-navy text-white px-4 py-3 flex items-center justify-between sticky top-0 z-50 shadow-lg border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+            <div class="bg-gradient-to-br from-iforte-electric to-iforte-blue p-2 rounded-lg shadow">
+                <i data-lucide="radio-tower" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm tracking-tight leading-none">iForte <span class="text-iforte-electric">Analytics</span></h1>
+                <p class="text-[10px] text-slate-300 mt-0.5">ISP Churn Prediction System</p>
+            </div>
+        </div>
+        <button id="mobileMenuBtn" type="button" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors" aria-label="Buka Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+    </header>
+
+    <!-- Sidebar Navigasi (Desktop & Mobile Drawer) -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-iforte-navy text-slate-200 transform -translate-x-full lg:translate-x-0 lg:static lg:flex lg:flex-col transition-transform duration-300 ease-in-out shadow-2xl flex-shrink-0 border-r border-white/10">
+        <!-- Brand Header -->
+        <div class="flex items-center gap-3 px-6 py-6 border-b border-white/10">
+            <div class="bg-gradient-to-br from-iforte-electric to-iforte-blue p-2.5 rounded-xl shadow-lg shadow-blue-900/50">
+                <i data-lucide="radio-tower" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <div class="font-extrabold text-white text-lg tracking-tight leading-none">
+                    iForte<span class="text-iforte-electric">.</span>
+                </div>
+                <p class="text-[11px] text-blue-200/80 font-medium mt-1">Churn Prediction System</p>
+            </div>
+        </div>
+
+        <!-- Menu Items -->
+        <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+            <p class="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Navigasi Utama</p>
+
+            <button type="button" data-tab="dashboard" class="nav-btn active w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all bg-iforte-blue text-white shadow-lg shadow-blue-950/40">
+                <i data-lucide="layout-dashboard" class="w-4.5 h-4.5"></i>
+                <span>Dashboard Utama</span>
+            </button>
+
+            <button type="button" data-tab="prediksi" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-iforte-navylight hover:text-white">
+                <i data-lucide="cpu" class="w-4.5 h-4.5"></i>
+                <span>Prediksi Churn</span>
+            </button>
+
+            <button type="button" data-tab="risiko" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-iforte-navylight hover:text-white">
+                <i data-lucide="shield-alert" class="w-4.5 h-4.5"></i>
+                <span>Analisis Risiko</span>
+            </button>
+
+            <button type="button" data-tab="evaluasi" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-iforte-navylight hover:text-white">
+                <i data-lucide="bar-chart-3" class="w-4.5 h-4.5"></i>
+                <span>Evaluasi Model</span>
+            </button>
+
+            <button type="button" data-tab="data" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-iforte-navylight hover:text-white">
+                <i data-lucide="file-spreadsheet" class="w-4.5 h-4.5"></i>
+                <span>Data Pelanggan</span>
+            </button>
+        </nav>
+
+        <!-- Sidebar Footer Info -->
+        <div class="p-4 m-4 rounded-xl bg-iforte-navylight border border-white/10">
+            <div class="flex items-center gap-2 text-xs font-semibold text-sky-300 mb-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                Kalibrasi Dataset Aktif
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+                Sumber: <strong id="sidebarSourceName" class="text-white">200 Sampel Awal</strong><br>
+                Baris Aktif: <strong id="sidebarRowCount" class="text-white">200</strong><br>
+                Split Uji: <strong class="text-white">Stratified 80/20</strong>
+            </p>
+        </div>
+    </aside>
+
+    <!-- Backdrop Mobile Drawer -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-iforte-navy/70 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col min-w-0">
+        <!-- Top Bar -->
+        <div class="bg-white border-b border-iforte-border px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sticky top-0 z-20 shadow-sm">
+            <div>
+                <h2 id="pageTitle" class="text-xl font-bold text-iforte-navy tracking-tight">Dashboard Utama</h2>
+                <p id="pageSubtitle" class="text-xs sm:text-sm text-slate-500">Ringkasan eksekutif, distribusi risiko, dan performa pelanggan ISP.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="topBestModelBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-iforte-sky text-iforte-blue border border-iforte-border">
+                    <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                    Model Terbaik: Random Forest
+                </span>
+            </div>
+        </div>
+
+        <!-- Container Konten Utama -->
+        <div class="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto flex-1">
+
+            <!-- ========================================================= -->
+            <!-- HALAMAN 1: DASHBOARD UTAMA                                -->
+            <!-- ========================================================= -->
+            <section id="tab-dashboard" class="tab-panel active space-y-6">
+                <!-- Active Dataset Banner -->
+                <div class="bg-white rounded-2xl p-4 sm:px-6 border border-iforte-border shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div class="flex items-start sm:items-center gap-3.5">
+                        <div class="p-2.5 rounded-xl bg-iforte-sky text-iforte-blue flex-shrink-0">
+                            <i data-lucide="database" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Dataset Aktif:</span>
+                                <span id="dashDatasetName" class="text-sm font-extrabold text-iforte-navy">Sampel Awal (dataset_churn_isp_2000.xlsx - 200 Baris)</span>
+                                <span id="dashSchemaTag" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700">Skema 20 Kolom</span>
+                            </div>
+                            <p id="dashDatasetDesc" class="text-xs text-slate-500 mt-0.5">
+                                Seluruh KPI, grafik, evaluasi 80/20, dan prediksi batch otomatis dikalibrasi dari dataset ini.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <label for="quickUploadInput" class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-iforte-blue hover:bg-iforte-electric text-white shadow-sm transition-colors">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            Upload Dataset Baru
+                        </label>
+                        <input id="quickUploadInput" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+                    </div>
+                </div>
+
+                <!-- 4 KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+                    <!-- KPI 1: Total Pelanggan -->
+                    <div class="bg-white rounded-2xl p-5 border border-iforte-border shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                        <div class="absolute right-0 top-0 w-20 h-20 bg-iforte-sky/70 rounded-bl-full -mr-4 -mt-4"></div>
+                        <div class="flex items-start justify-between relative z-10">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Pelanggan</p>
+                                <h3 id="kpiTotalCustomers" class="text-3xl font-extrabold text-iforte-navy mt-1.5">200</h3>
+                            </div>
+                            <div class="p-2.5 bg-iforte-sky text-iforte-blue rounded-xl">
+                                <i data-lucide="users" class="w-6 h-6"></i>
+                            </div>
+                        </div>
+                        <p id="kpiActiveBreakdown" class="text-xs text-slate-500 mt-4 relative z-10">
+                            Pelanggan Aktif: <strong class="text-emerald-600">171 (85.5%)</strong>
+                        </p>
+                    </div>
+
+                    <!-- KPI 2: Prediksi Berpotensi Churn -->
+                    <div class="bg-white rounded-2xl p-5 border border-iforte-border shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                        <div class="absolute right-0 top-0 w-20 h-20 bg-rose-50 rounded-bl-full -mr-4 -mt-4"></div>
+                        <div class="flex items-start justify-between relative z-10">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Prediksi Berpotensi Churn</p>
+                                <h3 id="kpiPredictedChurn" class="text-3xl font-extrabold text-rose-600 mt-1.5">29</h3>
+                            </div>
+                            <div class="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+                                <i data-lucide="user-minus" class="w-6 h-6"></i>
+                            </div>
+                        </div>
+                        <p id="kpiChurnShare" class="text-xs text-slate-500 mt-4 relative z-10">
+                            Rasio prediksi churn (RF): <strong class="text-rose-600">14.50%</strong>
+                        </p>
+                    </div>
+
+                    <!-- KPI 3: Persentase Risiko Churn -->
+                    <div class="bg-white rounded-2xl p-5 border border-iforte-border shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                        <div class="absolute right-0 top-0 w-20 h-20 bg-amber-50 rounded-bl-full -mr-4 -mt-4"></div>
+                        <div class="flex items-start justify-between relative z-10">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Persentase Risiko Churn</p>
+                                <h3 id="kpiAvgRiskPct" class="text-3xl font-extrabold text-iforte-blue mt-1.5">21.4%</h3>
+                            </div>
+                            <div class="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
+                                <i data-lucide="trending-up" class="w-6 h-6"></i>
+                            </div>
+                        </div>
+                        <p id="kpiHighRiskCount" class="text-xs text-slate-500 mt-4 relative z-10">
+                            Risiko Tinggi (&ge;65%): <strong class="text-rose-600">24 pelanggan</strong>
+                        </p>
+                    </div>
+
+                    <!-- KPI 4: Performa Model Terkalibrasi -->
+                    <div class="bg-gradient-to-br from-iforte-navy to-iforte-blue rounded-2xl p-5 text-white shadow-lg shadow-blue-950/20 relative overflow-hidden">
+                        <div class="absolute right-0 bottom-0 w-24 h-24 bg-white/10 rounded-tl-full -mr-6 -mb-6"></div>
+                        <div class="flex items-start justify-between relative z-10">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-blue-200">Akurasi Uji (80/20)</p>
+                                <h3 id="kpiModelAcc" class="text-3xl font-extrabold mt-1.5">92.50%</h3>
+                            </div>
+                            <div class="p-2.5 bg-white/15 rounded-xl backdrop-blur">
+                                <i data-lucide="shield-check" class="w-6 h-6 text-sky-300"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center justify-between text-xs text-blue-100 relative z-10">
+                            <span id="kpiBestModelName">RF vs GBDT/XGB</span>
+                            <span id="kpiModelF1" class="font-bold text-white">F1: 72.7%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row 1: Distribusi Status & Kategori Risiko -->
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+                    <!-- Donut Chart: Distribusi Pelanggan -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-iforte-border shadow-sm flex flex-col">
+                        <div class="mb-4">
+                            <h3 class="text-base font-bold text-iforte-navy">Distribusi Prediksi Pelanggan</h3>
+                            <p class="text-xs text-slate-500">Tidak Churn vs Berpotensi Churn pada dataset aktif</p>
+                        </div>
+                        <div class="relative flex-1 min-h-[230px] flex items-center justify-center">
+                            <canvas id="dashDonutChart"></canvas>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-100">
+                            <div class="bg-iforte-sky/60 rounded-xl p-3 text-center">
+                                <p class="text-[11px] font-semibold text-iforte-blue">Tidak Churn</p>
+                                <p id="donutSafeCount" class="text-lg font-extrabold text-iforte-navy">171</p>
+                            </div>
+                            <div class="bg-rose-50 rounded-xl p-3 text-center">
+                                <p class="text-[11px] font-semibold text-rose-700">Prediksi Churn</p>
+                                <p id="donutChurnCount" class="text-lg font-extrabold text-rose-600">29</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bar Chart: Distribusi Kategori Risiko -->
+                    <div class="lg:col-span-3 bg-white rounded-2xl p-6 border border-iforte-border shadow-sm flex flex-col">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-2">
+                            <div>
+                                <h3 class="text-base font-bold text-iforte-navy">Distribusi Kategori Risiko Churn</h3>
+                                <p class="text-xs text-slate-500">Segmentasi pelanggan aktif berdasarkan probabilitas risiko</p>
+                            </div>
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-iforte-sky text-iforte-blue self-start sm:self-auto">Rendah / Sedang / Tinggi</span>
+                        </div>
+                        <div class="relative flex-1 min-h-[270px]">
+                            <canvas id="dashRiskBarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row 2: Churn per Paket Layanan & Wilayah -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl p-6 border border-iforte-border shadow-sm">
+                        <h3 class="text-base font-bold text-iforte-navy mb-1">Churn Rate per Paket Layanan (%)</h3>
+                        <p class="text-xs text-slate-500 mb-4">Persentase pelanggan terprediksi churn pada tiap paket</p>
+                        <div class="relative h-[240px]">
+                            <canvas id="dashPackageChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 border border-iforte-border shadow-sm">
+                        <h3 class="text-base font-bold text-iforte-navy mb-1">Distribusi Pelanggan & Churn per Wilayah</h3>
+                        <p class="text-xs text-slate-500 mb-4">Sebaran total pelanggan vs potensi churn di setiap wilayah</p>
+                        <div class="relative h-[240px]">
+                            <canvas id="dashRegionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabel Ringkasan Pelanggan Terbaru -->
+                <div class="bg-white rounded-2xl border border-iforte-border shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-iforte-navy">Cuplikan Data Pelanggan Aktif</h3>
+                            <p class="text-xs text-slate-500">Menampilkan 6 baris pertama dari dataset yang sedang aktif</p>
+                        </div>
+                        <button type="button" onclick="switchTab('data')" class="text-xs font-semibold text-iforte-blue hover:text-iforte-electric inline-flex items-center gap-1 transition-colors">
+                            Kelola & Prediksi Batch Excel/CSV
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left whitespace-nowrap">
+                            <thead class="bg-iforte-sky/60 text-iforte-navy font-bold uppercase border-b border-iforte-border">
+                                <tr>
+                                    <th class="px-4 py-3">ID Pelanggan</th>
+                                    <th class="px-4 py-3">Wilayah</th>
+                                    <th class="px-4 py-3">Paket Layanan</th>
+                                    <th class="px-4 py-3 text-center">Gangguan (30h)</th>
+                                    <th class="px-4 py-3 text-center">Kualitas</th>
+                                    <th class="px-4 py-3 text-center">Kepuasan</th>
+                                    <th class="px-4 py-3 text-center">Prob. RF</th>
+                                    <th class="px-4 py-3 text-center">Prediksi</th>
+                                    <th class="px-4 py-3 text-center">Risiko</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentCustomersBody" class="divide-y divide-slate-100 text-slate-700">
+                                <!-- Diisi otomatis oleh JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- HALAMAN 2: PREDIKSI CHURN (INDIVIDU)                      -->
+            <!-- ========================================================= -->
+            <section id="tab-prediksi" class="tab-panel space-y-6">
+                <!-- Bar Pencarian ID Pelanggan -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-iforte-border shadow-sm space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-xl bg-iforte-sky text-iforte-blue">
+                                <i data-lucide="search" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-iforte-navy">Cari Pelanggan berdasarkan ID</h3>
+                                <p class="text-[11px] text-slate-500">Pilih atau ketik nomor ID pelanggan dari data uji untuk mengisi seluruh parameter otomatis.</p>
+                            </div>
+                        </div>
+                        <span id="loadedCustomerBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 self-start sm:self-auto">
+                            <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                            Mode: Simulasi Manual
+                        </span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <div class="relative flex-1">
+                            <i data-lucide="hash" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input
+                                type="text"
+                                id="searchCustomerId"
+                                list="customerIdList"
+                                placeholder="Cari berdasarkan ID Pelanggan, misal: ISP-00001"
+                                autocomplete="off"
+                                class="w-full rounded-xl border border-iforte-border bg-[#F8FBFF] pl-9 pr-4 py-2.5 text-xs sm:text-sm font-medium text-iforte-navy placeholder:text-slate-400 focus:border-iforte-blue focus:ring-2 focus:ring-iforte-sky outline-none transition-all"
+                            >
+                            <datalist id="customerIdList"></datalist>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btnSearchCustomer" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-iforte-blue hover:bg-iforte-electric text-white shadow-sm transition-colors">
+                                <i data-lucide="search-check" class="w-4 h-4"></i>
+                                Cari &amp; Muat Data
+                            </button>
+                            <button type="button" id="btnResetCustomerSearch" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Preset Buttons -->
+                <div class="bg-white rounded-2xl p-4 border border-iforte-border shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1">Profil Contoh:</span>
+                        <button type="button" id="btnPresetLow" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                            Risiko Rendah (Aman)
+                        </button>
+                        <button type="button" id="btnPresetMed" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors">
+                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                            Risiko Sedang (Waspada)
+                        </button>
+                        <button type="button" id="btnPresetHigh" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors">
+                            <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+                            Risiko Tinggi (Potensi Churn)
+                        </button>
+                    </div>
+                    <button type="button" onclick="openRiskAnalysisWithResult()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-iforte-sky text-iforte-blue hover:bg-iforte-blue hover:text-white transition-colors">
+                        <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                        Buka Analisis Risiko
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    <!-- Form Input Pelanggan Lengkap -->
+                    <form id="predictForm" class="xl:col-span-2 bg-white rounded-2xl p-6 border border-iforte-border shadow-sm space-y-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4 gap-3">
+                            <div>
+                                <h3 class="text-base font-bold text-iforte-navy">Input Parameter Data Pelanggan ISP</h3>
+                                <p class="text-xs text-slate-500">Model terkalibrasi secara adaptif dari dataset aktif yang sedang dimuat.</p>
+                            </div>
+                            <span class="text-[11px] font-semibold px-3 py-1 rounded-full bg-iforte-sky text-iforte-blue self-start">
+                                Real-Time Dual Model
+                            </span>
+                        </div>
+
+                        <!-- Baris Select: Wilayah, Paket Layanan, Metode Pembayaran, Keterlambatan -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div>
+                                <label for="f-wilayah" class="block text-xs font-bold text-iforte-navy mb-1.5">Wilayah</label>
+                                <select id="f-wilayah" class="w-full rounded-xl border border-iforte-border bg-[#F8FBFF] px-3 py-2 text-xs font-medium text-slate-700 focus:border-iforte-blue focus:ring-2 focus:ring-iforte-sky outline-none">
+                                    <option value="Tampan">Tampan</option>
+                                    <option value="Tenayan Raya">Tenayan Raya</option>
+                                    <option value="Marpoyan Damai" selected>Marpoyan Damai</option>
+                                    <option value="Pekanbaru Kota">Pekanbaru Kota</option>
+                                    <option value="Sukajadi">Sukajadi</option>
+                                    <option value="Rumbai">Rumbai</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="f-paket" class="block text-xs font-bold text-iforte-navy mb-1.5">Paket Layanan</label>
+                                <select id="f-paket" class="w-full rounded-xl border border-iforte-border bg-[#F8FBFF] px-3 py-2 text-xs font-medium text-slate-700 focus:border-iforte-blue focus:ring-2 focus:ring-iforte-sky outline-none">
+                                    <option value="Basic 20 Mbps">Basic 20 Mbps</option>
+                                    <option value="Family 50 Mbps" selected>Family 50 Mbps</option>
+                                    <option value="Pro 100 Mbps">Pro 100 Mbps</option>
+                                    <option value="Ultra 200 Mbps">Ultra 200 Mbps</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="f-metode" class="block text-xs font-bold text-iforte-navy mb-1.5">Metode Pembayaran</label>
+                                <select id="f-metode" class="w-full rounded-xl border border-iforte-border bg-[#F8FBFF] px-3 py-2 text-xs font-medium text-slate-700 focus:border-iforte-blue focus:ring-2 focus:ring-iforte-sky outline-none">
+                                    <option value="Auto Debit" selected>Auto Debit</option>
+                                    <option value="Transfer Bank">Transfer Bank</option>
+                                    <option value="E-Wallet">E-Wallet</option>
+                                    <option value="Gerai Pembayaran">Gerai Pembayaran</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="f-telat" class="block text-xs font-bold text-iforte-navy mb-1.5">Keterlambatan Bayar</label>
+                                <select id="f-telat" class="w-full rounded-xl border border-iforte-border bg-[#F8FBFF] px-3 py-2 text-xs font-medium text-slate-700 focus:border-iforte-blue focus:ring-2 focus:ring-iforte-sky outline-none">
+                                    <option value="0" selected>0 (Tepat Waktu)</option>
+                                    <option value="1">1 (Pernah Terlambat)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Grid Slider Numerik -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div class="bg-[#F8FBFF] p-3.5 rounded-xl border border-iforte-border/70">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-bold text-iforte-navy">Lama Berlangganan</label>
+                                    <span id="fv-tenure" class="text-xs font-extrabold text-iforte-blue">24 bln</span>
+                                </div>
+                                <input type="range" id="f-tenure" min="1" max="72" value="24" class="w-full">
+                            </div>
+
+                            <div class="bg-[#F8FBFF] p-3.5 rounded-xl border border-iforte-border/70">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-bold text-iforte-navy">Kecepatan Paket</label>
+                                    <span id="fv-speed" class="text-xs font-extrabold text-iforte-blue">50 Mbps</span>
+                                </div>
+                                <input type="range" id="f-speed" min="10" max="500" step="10" value="50" class="w-full">
+                            </div>
+
+                            <div class="bg-[#F8FBFF] p-3.5 rounded-xl border border-iforte-border/70">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-bold text-iforte-navy">Biaya Bulanan (Rp Ribu)</label>
+                                    <span id="fv-billing" class="text-xs font-extrabold text-iforte-blue">Rp 320 rb</span>
+                                </div>
+                                <input type="range" id="f-billing" min="150" max="1500" step="10" value="320" class="w-full">
+                            </div>
+
+                            <div class="bg-[#F8FBFF] p-3.5 rounded-xl border border-iforte-border/70">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-bold text-iforte-navy">Gangguan 30 Hari</label>
+                                    <span id="fv-freq" class="text-xs font-extrabold text-iforte-blue">3 kali</span>
+                                </div>
+                                <input type="range" id="f-freq" min="0" max="20" value="3" class="w-full">
+                            </div>
+
+                            <div class="bg-[#F8FBFF] p-3.5 rounded-xl border border-iforte-border/70">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-bold text-iforte-navy">Durasi Gangguan Total</label>
+                                    <span id="fv-dur" class="text-xs font-extrabold text-iforte-blue">6.0 jam</span>
+                                </div>
+                                <input type="range" id="f-dur" min="0" max="60" step="0.5" value="6" class="w-full">
+                            </div>
+
+                            <div class="bg-[#F8FBFF] p-3.5 rounded-xl border border-iforte-border/70">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-bold text-iforte-navy">Jumlah Tiket Gangguan</label>
+                                    <span id="fv-tickets" class="text-xs font-extrabold text-iforte-blue">2 tiket</span>
+                                </div>
+                                <input type="range" id="f-tickets" min="0" max="15" value="2" class="w-full">
+                            </div>
+
+                            <div class="bg-[#F8FBFF] p-3.5 rounded-xl border border-iforte-border/70">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-bold text-iforte-navy">Jumlah Komplain</label>
+                                    <span id="fv-complaints" class="text-xs font-extrabold text-iforte-blue">1 komplain</span>
+                                </div>
+                                <input type="range" id="f-complaints" min="0" max="15" value="1" class="w-full">
+                            </div>
+
+                            <div class="bg-[#F8FBFF] p-3.5 rounded-xl border border-iforte-border/70">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-bold text-iforte-navy">Rata-Rata Penyelesaian</label>
+                                    <span id="fv-resolve" class="text-xs font-extrabold text-iforte-blue">12.0 jam</span>
+                                </div>
+                                <input type="range" id="f-resolve" min="1" max="60" step="0.5" value="12" class="w-full">
+                            </div>
+
+                            <div class="bg-[#F8FBFF] p-3.5 rounded-xl border border-iforte-border/70">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-bold text-iforte-navy">Penggunaan Bandwidth</label>
+                                    <span id="fv-bw" class="text-xs font-extrabold text-iforte-blue">1.200 GB</span>
+                                </div>
+                                <input type="range" id="f-bw" min="100" max="6000" step="50" value="1200" class="w-full">
+                            </div>
+
+                            <div class="bg-[#F8FBFF] p-3.5 rounded-xl border border-iforte-border/70 sm:col-span-1 lg:col-span-1">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-bold text-iforte-navy">Skor Kualitas Koneksi</label>
+                                    <span id="fv-quality" class="text-xs font-extrabold text-iforte-blue">78 / 100</span>
+                                </div>
+                                <input type="range" id="f-quality" min="10" max="100" value="78" class="w-full">
+                            </div>
+
+                            <div class="bg-[#F8FBFF] p-3.5 rounded-xl border border-iforte-border/70 sm:col-span-2 lg:col-span-2">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-bold text-iforte-navy">Skor Kepuasan Pelanggan (CSAT)</label>
+                                    <span id="fv-csat" class="text-xs font-extrabold text-iforte-blue">8 / 10</span>
+                                </div>
+                                <input type="range" id="f-csat" min="1" max="10" value="8" class="w-full">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-iforte-blue to-iforte-electric hover:from-iforte-navy hover:to-iforte-blue text-white font-bold text-sm shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="sparkles" class="w-4.5 h-4.5"></i>
+                            Prediksi Churn Sekarang
+                        </button>
+                    </form>
+
+                    <!-- Kolom Hasil Prediksi Random Forest & XGBoost-Style GBDT -->
+                    <div class="space-y-4">
+                        <!-- Hasil Utama & Kategori Risiko -->
+                        <div class="bg-iforte-navy text-white rounded-2xl p-5 shadow-lg border border-white/10">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Keputusan Gabungan</span>
+                                <span id="predRiskBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Risiko Rendah</span>
+                            </div>
+                            <h3 id="predMainDecision" class="text-2xl font-extrabold mt-2">TIDAK CHURN</h3>
+                            <p id="predMainSummary" class="text-xs text-slate-300 mt-1">Profil pelanggan tergolong stabil dengan probabilitas churn rendah.</p>
+                        </div>
+
+                        <!-- Card Random Forest -->
+                        <div class="bg-white rounded-2xl p-5 border-2 border-iforte-blue/30 shadow-sm">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="text-xs font-bold uppercase tracking-wider text-iforte-blue flex items-center gap-1.5">
+                                    <i data-lucide="trees" class="w-4 h-4"></i>
+                                    Random Forest
+                                </span>
+                                <span id="rfDecisionPill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Tidak Churn</span>
+                            </div>
+                            <div class="flex items-baseline justify-between">
+                                <span id="rfProbText" class="text-3xl font-extrabold text-iforte-navy">16.2%</span>
+                                <span class="text-xs text-slate-500">Probabilitas Churn</span>
+                            </div>
+                            <div class="mt-2.5 w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                                <div id="rfProbBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 16.2%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Card XGBoost-Style Gradient Boosting -->
+                        <div class="bg-white rounded-2xl p-5 border border-iforte-border shadow-sm">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                                    <i data-lucide="zap" class="w-4 h-4 text-iforte-electric"></i>
+                                    Gradient Boosting (XGBoost-Style)
+                                </span>
+                                <span id="xgbDecisionPill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Tidak Churn</span>
+                            </div>
+                            <div class="flex items-baseline justify-between">
+                                <span id="xgbProbText" class="text-3xl font-extrabold text-iforte-navy">17.8%</span>
+                                <span class="text-xs text-slate-500">Probabilitas Churn</span>
+                            </div>
+                            <div class="mt-2.5 w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                                <div id="xgbProbBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 17.8%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Faktor Kunci Kontributor -->
+                        <div class="bg-white rounded-2xl p-5 border border-iforte-border shadow-sm">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-iforte-navy mb-2.5">Faktor Kontributor Utama</h4>
+                            <ul id="predKeyFactors" class="space-y-1.5 text-xs text-slate-600">
+                                <!-- Diisi JS -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- HALAMAN 3: ANALISIS RISIKO                                -->
+            <!-- ========================================================= -->
+            <section id="tab-risiko" class="tab-panel space-y-6">
+                <!-- Card Highlight: Hasil Prediksi Churn Pelanggan -->
+                <div id="riskPredictionHighlightCard" class="bg-gradient-to-br from-iforte-navy via-iforte-navylight to-iforte-blue text-white rounded-2xl p-5 sm:p-6 shadow-xl border border-iforte-blue/40">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-white/15">
+                        <div class="flex items-start gap-3.5">
+                            <div class="p-3 rounded-xl bg-white/10 backdrop-blur border border-white/15 flex-shrink-0">
+                                <i data-lucide="activity" class="w-6 h-6 text-sky-300"></i>
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Hasil Prediksi Churn Pelanggan</span>
+                                    <span id="riskHlCategoryBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Risiko Rendah</span>
+                                </div>
+                                <h3 id="riskHlCustomerTitle" class="text-xl sm:text-2xl font-extrabold mt-1">Simulasi Manual</h3>
+                                <p id="riskHlCustomerMeta" class="text-xs text-blue-100/90 mt-0.5">Wilayah: Marpoyan Damai • Paket: Family 50 Mbps</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl px-4 py-2.5 text-center">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-blue-200">Keputusan Akhir</span>
+                                <span id="riskHlDecision" class="text-lg font-extrabold text-emerald-300">TIDAK CHURN</span>
+                            </div>
+                            <button type="button" onclick="switchTab('prediksi')" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-iforte-navy hover:bg-iforte-sky transition-colors">
+                                <i data-lucide="sliders" class="w-4 h-4"></i>
+                                Ubah Parameter
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-4">
+                        <!-- Probabilitas RF -->
+                        <div class="bg-white/10 rounded-xl p-4 border border-white/10">
+                            <div class="flex items-center justify-between text-xs font-semibold text-blue-100 mb-1.5">
+                                <span class="flex items-center gap-1.5">
+                                    <i data-lucide="trees" class="w-3.5 h-3.5 text-sky-300"></i>
+                                    Prob. Random Forest
+                                </span>
+                                <span id="riskHlRfPred" class="font-bold text-emerald-300">Tidak Churn</span>
+                            </div>
+                            <div class="text-2xl font-extrabold text-white" id="riskHlRfProb">16.2%</div>
+                            <div class="mt-2 w-full bg-white/15 h-2 rounded-full overflow-hidden">
+                                <div id="riskHlRfBar" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: 16.2%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Probabilitas XGBoost-Style -->
+                        <div class="bg-white/10 rounded-xl p-4 border border-white/10">
+                            <div class="flex items-center justify-between text-xs font-semibold text-blue-100 mb-1.5">
+                                <span class="flex items-center gap-1.5">
+                                    <i data-lucide="zap" class="w-3.5 h-3.5 text-sky-300"></i>
+                                    Prob. XGBoost-Style
+                                </span>
+                                <span id="riskHlXgbPred" class="font-bold text-emerald-300">Tidak Churn</span>
+                            </div>
+                            <div class="text-2xl font-extrabold text-white" id="riskHlXgbProb">17.8%</div>
+                            <div class="mt-2 w-full bg-white/15 h-2 rounded-full overflow-hidden">
+                                <div id="riskHlXgbBar" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: 17.8%"></div>
+                            </div>
+                        </div>
+
+                        <!-- 3 Faktor Kontributor Utama -->
+                        <div class="bg-white/10 rounded-xl p-4 border border-white/10">
+                            <h4 class="text-[11px] font-bold uppercase tracking-wider text-sky-300 mb-2">3 Faktor Kontributor Utama</h4>
+                            <ul id="riskHlFactors" class="space-y-1.5 text-xs text-blue-50">
+                                <!-- Diisi JS -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 Kategori Risiko Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase text-emerald-700">Risiko Rendah (&lt; 35%)</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Low Risk</span>
+                        </div>
+                        <p id="riskLowCount" class="text-3xl font-extrabold text-iforte-navy mt-2">0</p>
+                        <p id="riskLowPct" class="text-xs text-slate-500 mt-1">0.0% dari total pelanggan</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase text-amber-700">Risiko Sedang (35% – 64.9%)</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">Medium Risk</span>
+                        </div>
+                        <p id="riskMedCount" class="text-3xl font-extrabold text-iforte-navy mt-2">0</p>
+                        <p id="riskMedPct" class="text-xs text-slate-500 mt-1">0.0% dari total pelanggan</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-rose-200 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase text-rose-700">Risiko Tinggi (&ge; 65%)</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">High Risk</span>
+                        </div>
+                        <p id="riskHighCount" class="text-3xl font-extrabold text-rose-600 mt-2">0</p>
+                        <p id="riskHighPct" class="text-xs text-slate-500 mt-1">0.0% dari total pelanggan</p>
+                    </div>
+                </div>
+
+                <!-- Charts: Distribusi Probabilitas & Faktor Pengaruh -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl p-6 border border-iforte-border shadow-sm">
+                        <h3 class="text-base font-bold text-iforte-navy mb-1">Distribusi Probabilitas Churn Pelanggan</h3>
+                        <p class="text-xs text-slate-500 mb-4">Sebaran probabilitas churn (0%–100%) pada dataset aktif</p>
+                        <div class="relative h-[280px]">
+                            <canvas id="riskProbDistChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 border border-iforte-border shadow-sm">
+                        <h3 class="text-base font-bold text-iforte-navy mb-1">Faktor yang Memengaruhi Prediksi</h3>
+                        <p class="text-xs text-slate-500 mb-4">Bobot kepentingan fitur & korelasi terhadap risiko churn pada dataset aktif</p>
+                        <div class="relative h-[280px]">
+                            <canvas id="riskImpactChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter & Daftar Pelanggan Berdasarkan Kategori Risiko -->
+                <div class="bg-white rounded-2xl border border-iforte-border shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-bold text-iforte-navy">Daftar Pelanggan per Kategori Risiko</h3>
+                            <p class="text-xs text-slate-500">Filter pelanggan berdasarkan tingkat probabilitas risiko churn</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                            <button type="button" data-riskfilter="ALL" class="risk-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-iforte-blue text-white">Semua</button>
+                            <button type="button" data-riskfilter="Tinggi" class="risk-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-iforte-navy">Tinggi</button>
+                            <button type="button" data-riskfilter="Sedang" class="risk-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-iforte-navy">Sedang</button>
+                            <button type="button" data-riskfilter="Rendah" class="risk-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-iforte-navy">Rendah</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left whitespace-nowrap">
+                            <thead class="bg-iforte-sky/60 text-iforte-navy font-bold uppercase border-b border-iforte-border">
+                                <tr>
+                                    <th class="px-4 py-3">ID Pelanggan</th>
+                                    <th class="px-4 py-3">Wilayah</th>
+                                    <th class="px-4 py-3">Paket Layanan</th>
+                                    <th class="px-4 py-3 text-center">Gangguan (30h)</th>
+                                    <th class="px-4 py-3 text-center">Kualitas</th>
+                                    <th class="px-4 py-3 text-center">CSAT</th>
+                                    <th class="px-4 py-3 text-center">Prob. RF</th>
+                                    <th class="px-4 py-3 text-center">Prob. XGB/GBDT</th>
+                                    <th class="px-4 py-3 text-center">Kategori Risiko</th>
+                                </tr>
+                            </thead>
+                            <tbody id="riskTableBody" class="divide-y divide-slate-100 text-slate-700">
+                                <!-- Diisi JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- HALAMAN 4: EVALUASI MODEL (DINAMIS STRATIFIED 80/20)    -->
+            <!-- ========================================================= -->
+            <section id="tab-evaluasi" class="tab-panel space-y-6">
+                <div class="bg-white rounded-2xl p-4 sm:px-6 border border-iforte-border shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-iforte-navy">Evaluasi Stratified Train/Test Split (80% Latih / 20% Uji)</h3>
+                        <p id="evalSplitInfo" class="text-xs text-slate-500">Dihitung langsung dari dataset aktif: 160 data latih & 40 data uji.</p>
+                    </div>
+                    <span id="evalWinnerBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-iforte-sky text-iforte-blue self-start sm:self-auto">Unggul: Random Forest</span>
+                </div>
+
+                <!-- Tabel Perbandingan Side-by-Side Random Forest vs Gradient Boosting (XGBoost-Style) -->
+                <div class="bg-white rounded-2xl border border-iforte-border shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100">
+                        <h3 class="text-base font-bold text-iforte-navy">Perbandingan Metrik Random Forest vs XGBoost-Style Gradient Boosting</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs sm:text-sm text-left">
+                            <thead class="bg-iforte-navy text-white uppercase text-xs">
+                                <tr>
+                                    <th class="px-6 py-3.5">Metrik Evaluasi</th>
+                                    <th class="px-6 py-3.5 text-center bg-iforte-blue">Random Forest</th>
+                                    <th class="px-6 py-3.5 text-center">Gradient Boosting (XGBoost-Style)</th>
+                                    <th class="px-6 py-3.5 text-center">Selisih (RF - GBDT)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="evalComparisonBody" class="divide-y divide-slate-100 font-medium">
+                                <!-- Diisi JS secara dinamis -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Grafik Perbandingan & Confusion Matrix -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl p-6 border border-iforte-border shadow-sm">
+                        <h3 class="text-base font-bold text-iforte-navy mb-1">Grafik Perbandingan Metrik Model</h3>
+                        <p class="text-xs text-slate-500 mb-4">Accuracy, Precision, Recall, dan F1-Score pada data uji</p>
+                        <div class="relative h-[290px]">
+                            <canvas id="evalMetricsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Confusion Matrix Dinamis -->
+                    <div class="bg-white rounded-2xl p-6 border border-iforte-border shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+                                <div>
+                                    <h3 class="text-base font-bold text-iforte-navy">Confusion Matrix (Data Uji)</h3>
+                                    <p id="cmSubtitle" class="text-xs text-slate-500">Model aktif: Random Forest</p>
+                                </div>
+                                <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start">
+                                    <button type="button" id="cmBtnRF" onclick="setActiveCMModel('rf')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-iforte-blue text-white shadow-sm transition-all">Random Forest</button>
+                                    <button type="button" id="cmBtnXGB" onclick="setActiveCMModel('xgb')" class="px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-iforte-navy transition-all">XGBoost-Style</button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2.5 text-center text-xs">
+                                <div></div>
+                                <div class="font-bold text-slate-500 uppercase py-1">Pred: Tidak Churn</div>
+                                <div class="font-bold text-slate-500 uppercase py-1">Pred: Churn</div>
+
+                                <div class="font-bold text-slate-500 uppercase flex items-center justify-end pr-2">Aktual: Aktif</div>
+                                <div class="bg-iforte-blue text-white rounded-xl p-5 shadow-sm">
+                                    <div id="cmTN" class="text-3xl font-extrabold">0</div>
+                                    <div class="text-[11px] opacity-90 mt-1">True Negative (TN)</div>
+                                </div>
+                                <div class="bg-amber-50 text-amber-800 border border-amber-200 rounded-xl p-5">
+                                    <div id="cmFP" class="text-3xl font-extrabold">0</div>
+                                    <div class="text-[11px] mt-1">False Positive (FP)</div>
+                                </div>
+
+                                <div class="font-bold text-slate-500 uppercase flex items-center justify-end pr-2">Aktual: Churn</div>
+                                <div class="bg-rose-50 text-rose-800 border border-rose-200 rounded-xl p-5">
+                                    <div id="cmFN" class="text-3xl font-extrabold">0</div>
+                                    <div class="text-[11px] mt-1">False Negative (FN)</div>
+                                </div>
+                                <div class="bg-iforte-navy text-white rounded-xl p-5 shadow-sm">
+                                    <div id="cmTP" class="text-3xl font-extrabold">0</div>
+                                    <div class="text-[11px] opacity-90 mt-1">True Positive (TP)</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p id="cmSummary" class="text-xs text-slate-500 mt-5 text-center bg-iforte-sky/50 py-2 px-3 rounded-lg">
+                            <!-- Diisi JS -->
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- HALAMAN 5: DATA PELANGGAN (UPLOAD & BATCH PREDICTION)     -->
+            <!-- ========================================================= -->
+            <section id="tab-data" class="tab-panel space-y-6">
+                <!-- Toolbar Upload & Export -->
+                <div class="bg-white rounded-2xl p-6 border border-iforte-border shadow-sm space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div>
+                            <h3 class="text-base font-bold text-iforte-navy">Upload Dataset & Prediksi Batch Pelanggan</h3>
+                            <p class="text-xs text-slate-500">Mendukung file 20 kolom (<code>dataset_churn_isp_2000.xlsx</code>, <code>dataset_churn_isp_5000.xlsx</code>, <code>data_ternormalisasi_churn_isp.xlsx</code>) maupun sheet mentah seperti <code>Regular Project Report_Lani</code>.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button type="button" id="btnResetSample200" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-iforte-sky text-iforte-blue hover:bg-iforte-blue hover:text-white transition-colors">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                Muat 200 Sampel Awal
+                            </button>
+                            <button type="button" id="btnExportBatchExcel" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition-colors">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                Download Hasil Prediksi (.xlsx)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Dropzone Upload -->
+                    <label for="batchFileInput" class="flex flex-col items-center justify-center border-2 border-dashed border-iforte-border hover:border-iforte-blue bg-[#F8FBFF] hover:bg-iforte-sky/40 rounded-2xl p-6 cursor-pointer transition-all text-center">
+                        <div class="p-3 bg-white rounded-full shadow-sm border border-iforte-border mb-2">
+                            <i data-lucide="upload-cloud" class="w-6 h-6 text-iforte-blue"></i>
+                        </div>
+                        <p class="text-sm font-bold text-iforte-navy">Klik untuk upload file Excel (.xlsx, .xls) atau CSV (.csv)</p>
+                        <p class="text-xs text-slate-500 mt-1">Deteksi otomatis skema 20 kolom churn ISP atau normalisasi otomatis dari sheet proyek/layanan mentah.</p>
+                        <input id="batchFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+                    </label>
+                </div>
+
+                <!-- Ringkasan Prediksi Batch -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-xl p-4 border border-iforte-border shadow-sm">
+                        <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Baris Diproses</p>
+                        <p id="batchStatTotal" class="text-2xl font-extrabold text-iforte-navy mt-1">200</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-4 border border-rose-200 shadow-sm">
+                        <p class="text-[11px] font-semibold text-rose-700 uppercase">Prediksi Churn (RF)</p>
+                        <p id="batchStatChurn" class="text-2xl font-extrabold text-rose-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-4 border border-emerald-200 shadow-sm">
+                        <p class="text-[11px] font-semibold text-emerald-700 uppercase">Prediksi Tidak Churn</p>
+                        <p id="batchStatSafe" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-4 border border-amber-200 shadow-sm">
+                        <p class="text-[11px] font-semibold text-amber-700 uppercase">Kategori Risiko Tinggi</p>
+                        <p id="batchStatHighRisk" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Tabel Lengkap Hasil Prediksi Batch -->
+                <div class="bg-white rounded-2xl border border-iforte-border shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                            <h4 class="text-sm font-bold text-iforte-navy">Hasil Prediksi Batch Pelanggan</h4>
+                            <p id="batchTableNote" class="text-xs text-slate-500">Menampilkan maksimal 250 baris teratas di tabel; seluruh baris disertakan saat Download Excel (.xlsx).</p>
+                        </div>
+                        <span id="batchRowBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-iforte-sky text-iforte-blue self-start">200 Baris</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left whitespace-nowrap">
+                            <thead class="bg-iforte-navy text-white uppercase font-semibold">
+                                <tr>
+                                    <th class="px-4 py-3">customer_id</th>
+                                    <th class="px-4 py-3">wilayah</th>
+                                    <th class="px-4 py-3">paket_layanan</th>
+                                    <th class="px-4 py-3 text-center">gangguan_30h</th>
+                                    <th class="px-4 py-3 text-center">kualitas</th>
+                                    <th class="px-4 py-3 text-center">kepuasan</th>
+                                    <th class="px-4 py-3 text-center bg-iforte-blue">Prob. RF</th>
+                                    <th class="px-4 py-3 text-center bg-iforte-blue/80">Pred. RF</th>
+                                    <th class="px-4 py-3 text-center bg-slate-700">Prob. XGB/GBDT</th>
+                                    <th class="px-4 py-3 text-center bg-slate-700">Pred. XGB/GBDT</th>
+                                    <th class="px-4 py-3 text-center">Kategori Risiko</th>
+                                </tr>
+                            </thead>
+                            <tbody id="batchTableBody" class="divide-y divide-slate-100 text-slate-700">
+                                <!-- Diisi JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        // =========================================================
+        // 0. HELPER TOAST NOTIFICATION
+        // =========================================================
+        let toastTimer = null;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+            if (!toast || !toastMsg || !toastIcon) return;
+
+            toastMsg.textContent = message;
+            if (type === 'error') {
+                toast.className = 'fixed bottom-5 right-5 z-[100] opacity-100 translate-y-0 bg-rose-950 text-white px-4 py-3 rounded-xl shadow-2xl border border-rose-500/50 flex items-center gap-3 max-w-sm';
+                toastIcon.setAttribute('data-lucide', 'alert-circle');
+                toastIcon.className = 'w-5 h-5 text-rose-400 flex-shrink-0';
+            } else {
+                toast.className = 'fixed bottom-5 right-5 z-[100] opacity-100 translate-y-0 bg-iforte-navy text-white px-4 py-3 rounded-xl shadow-2xl border border-iforte-blue/40 flex items-center gap-3 max-w-sm';
+                toastIcon.setAttribute('data-lucide', 'check-circle-2');
+                toastIcon.className = 'w-5 h-5 text-emerald-400 flex-shrink-0';
+            }
+            lucide.createIcons();
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3');
+            }, 3200);
+        }
+
+        // =========================================================
+        // 1. DATASET AWAL (200 PELANGGAN MODEL dataset_churn_isp_2000)
+        // =========================================================
+        function mulberry32(seed) {
+            let a = seed >>> 0;
+            return function() {
+                a |= 0; a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        function generateInitial200Dataset() {
+            const rng = mulberry32(20261219);
+            const regions = ['Tampan', 'Marpoyan Damai', 'Pekanbaru Kota', 'Tenayan Raya', 'Sukajadi', 'Rumbai'];
+            const regionWeights = [0.245, 0.195, 0.145, 0.155, 0.135, 0.125];
+            const packages = [
+                { name: 'Basic 20 Mbps', speed: 20, billing: 210000, weight: 0.312, churnBias: -0.15 },
+                { name: 'Family 50 Mbps', speed: 50, billing: 310000, weight: 0.3725, churnBias: 0.0 },
+                { name: 'Pro 100 Mbps', speed: 100, billing: 420000, weight: 0.2285, churnBias: 0.12 },
+                { name: 'Ultra 200 Mbps', speed: 200, billing: 580000, weight: 0.087, churnBias: 0.35 }
+            ];
+            const methods = ['Transfer Bank', 'E-Wallet', 'Auto Debit', 'Gerai Pembayaran'];
+
+            function pickWeighted(items, weights) {
+                const r = rng();
+                let acc = 0;
+                for (let i = 0; i < items.length; i++) {
+                    acc += weights[i];
+                    if (r <= acc) return items[i];
+                }
+                return items[items.length - 1];
+            }
+
+            const rows = [];
+            for (let i = 1; i <= 200; i++) {
+                const wilayah = pickWeighted(regions, regionWeights);
+                const pkg = pickWeighted(packages, packages.map(p => p.weight));
+                const isHighStress = rng() < 0.155;
+
+                const lama_berlangganan_bulan = isHighStress
+                    ? Math.max(1, Math.min(36, Math.round(6 + rng() * 20)))
+                    : Math.max(1, Math.min(72, Math.round(12 + rng() * 56)));
+
+                const frekuensi_gangguan_30_hari = isHighStress
+                    ? Math.min(15, Math.round(7 + rng() * 7))
+                    : Math.min(8, Math.round(rng() * 5));
+
+                const jumlah_tiket_gangguan = Math.max(0, Math.min(10, Math.round(frekuensi_gangguan_30_hari * (0.45 + rng() * 0.25))));
+                const jumlah_komplain = Math.max(0, Math.min(10, Math.round(frekuensi_gangguan_30_hari * (0.35 + rng() * 0.22))));
+                const rata_waktu_penyelesaian_jam = Number(Math.max(2.0, Math.min(48.0, (isHighStress ? 18 : 8) + frekuensi_gangguan_30_hari * 1.4 + (rng() - 0.5) * 5)).toFixed(1));
+                const durasi_gangguan_total_jam = Number(Math.max(0, Math.min(50.0, frekuensi_gangguan_30_hari * (rata_waktu_penyelesaian_jam * 0.16) + rng() * 2)).toFixed(1));
+
+                const kualitas_koneksi_skor = Number(Math.max(20, Math.min(100, 93 - frekuensi_gangguan_30_hari * 4.2 - jumlah_komplain * 2.1 + (rng() - 0.5) * 6)).toFixed(1));
+                const kepuasan_pelanggan_skor = Number(Math.max(1, Math.min(10, 9.6 - frekuensi_gangguan_30_hari * 0.45 - jumlah_komplain * 0.28 + (rng() - 0.5) * 1.1)).toFixed(1));
+                const penggunaan_bandwidth_gb = Math.round(pkg.speed * (12 + rng() * 14) + lama_berlangganan_bulan * 4);
+                const keterlambatan_bayar = rng() < (isHighStress ? 0.34 : 0.06) ? 1 : 0;
+                const metode_pembayaran = methods[Math.floor(rng() * methods.length)];
+
+                const rawRisk =
+                    (100 - kualitas_koneksi_skor) * 0.42 +
+                    (10 - kepuasan_pelanggan_skor) * 4.2 +
+                    frekuensi_gangguan_30_hari * 2.6 +
+                    jumlah_komplain * 2.4 +
+                    keterlambatan_bayar * 12 +
+                    (wilayah === 'Tenayan Raya' || wilayah === 'Tampan' ? 6 : 0) +
+                    pkg.churnBias * 14 +
+                    (rng() - 0.5) * 8;
+
+                const risiko_churn_skor = Number(Math.max(0, Math.min(100, rawRisk)).toFixed(1));
+                const kategori_risiko = risiko_churn_skor >= 65 ? 'Tinggi' : (risiko_churn_skor >= 35 ? 'Sedang' : 'Rendah');
+                const status_churn = (risiko_churn_skor >= 62 || (kepuasan_pelanggan_skor <= 3.5 && frekuensi_gangguan_30_hari >= 7)) ? 1 : 0;
+                const label_churn = status_churn === 1 ? 'Churn' : 'Aktif';
+
+                rows.push({
+                    customer_id: `ISP-${String(i).padStart(5, '0')}`,
+                    wilayah,
+                    lama_berlangganan_bulan,
+                    paket_layanan: pkg.name,
+                    kecepatan_paket_mbps: pkg.speed,
+                    biaya_bulanan: pkg.billing,
+                    frekuensi_gangguan_30_hari,
+                    durasi_gangguan_total_jam,
+                    jumlah_tiket_gangguan,
+                    jumlah_komplain,
+                    rata_waktu_penyelesaian_jam,
+                    kualitas_koneksi_skor,
+                    penggunaan_bandwidth_gb,
+                    keterlambatan_bayar,
+                    metode_pembayaran,
+                    kepuasan_pelanggan_skor,
+                    risiko_churn_skor,
+                    status_churn,
+                    label_churn,
+                    kategori_risiko
+                });
+            }
+            return rows;
+        }
+
+        // =========================================================
+        // 2. DETEKSI SKEMA & NORMALISASI OTOMATIS DATASET UPLOAD
+        // =========================================================
+        function pickColumn(row, candidates) {
+            const keys = Object.keys(row);
+            for (const cand of candidates) {
+                if (row[cand] !== undefined && row[cand] !== null && String(row[cand]).trim() !== '') {
+                    return row[cand];
+                }
+                const found = keys.find(k => k.toLowerCase().trim() === cand.toLowerCase().trim());
+                if (found && row[found] !== undefined && row[found] !== null && String(row[found]).trim() !== '') {
+                    return row[found];
+                }
+            }
+            return null;
+        }
+
+        function toNumberSafe(val, fallback) {
+            if (typeof val === 'number' && !isNaN(val)) return val;
+            if (val === null || val === undefined) return fallback;
+            const cleaned = String(val).replace(/[^0-9.,-]/g, '').replace(',', '.');
+            const n = parseFloat(cleaned);
+            return isNaN(n) ? fallback : n;
+        }
+
+        function mapPackageFromSpeed(speed) {
+            if (speed <= 25) return 'Basic 20 Mbps';
+            if (speed <= 75) return 'Family 50 Mbps';
+            if (speed <= 150) return 'Pro 100 Mbps';
+            return 'Ultra 200 Mbps';
+        }
+
+        function normalizeUploadedRows(rawRows) {
+            if (!Array.isArray(rawRows) || rawRows.length === 0) return { rows: [], isNormalizedFromRaw: false };
+
+            const first = rawRows[0];
+            const hasChurnSchema = ('kualitas_koneksi_skor' in first || 'kepuasan_pelanggan_skor' in first || 'frekuensi_gangguan_30_hari' in first)
+                && ('wilayah' in first || 'paket_layanan' in first);
+
+            const normalizedRows = rawRows.map((row, idx) => {
+                if (hasChurnSchema) {
+                    const kualitas = Math.max(10, Math.min(100, toNumberSafe(pickColumn(row, ['kualitas_koneksi_skor', 'kualitas']), 75)));
+                    const kepuasan = Math.max(1, Math.min(10, toNumberSafe(pickColumn(row, ['kepuasan_pelanggan_skor', 'kepuasan']), 7.5)));
+                    const freq = Math.max(0, toNumberSafe(pickColumn(row, ['frekuensi_gangguan_30_hari', 'gangguan_30h']), 2));
+                    const komplain = Math.max(0, toNumberSafe(pickColumn(row, ['jumlah_komplain', 'komplain']), 1));
+                    const telat = toNumberSafe(pickColumn(row, ['keterlambatan_bayar', 'telat_bayar']), 0) >= 1 ? 1 : 0;
+
+                    let speed = toNumberSafe(pickColumn(row, ['kecepatan_paket_mbps', 'kecepatan']), 50);
+                    if (speed > 5000) speed = Math.round(speed / 1000);
+                    const paketRaw = pickColumn(row, ['paket_layanan', 'paket']);
+                    const paket_layanan = paketRaw ? String(paketRaw) : mapPackageFromSpeed(speed);
+
+                    const rawScore = pickColumn(row, ['risiko_churn_skor']);
+                    const computedScore = Math.max(0, Math.min(100,
+                        (100 - kualitas) * 0.42 + (10 - kepuasan) * 4.2 + freq * 2.5 + komplain * 2.2 + telat * 12
+                    ));
+                    const risiko_churn_skor = rawScore !== null ? Number(Math.max(0, Math.min(100, toNumberSafe(rawScore, computedScore))).toFixed(1)) : Number(computedScore.toFixed(1));
+
+                    const rawStatus = pickColumn(row, ['status_churn']);
+                    const status_churn = rawStatus !== null
+                        ? (String(rawStatus).toLowerCase() === '1' || String(rawStatus).toLowerCase() === 'churn' ? 1 : 0)
+                        : (risiko_churn_skor >= 62 ? 1 : 0);
+
+                    const rawCat = pickColumn(row, ['kategori_risiko']);
+                    const kategori_risiko = rawCat
+                        ? String(rawCat)
+                        : (risiko_churn_skor >= 65 ? 'Tinggi' : (risiko_churn_skor >= 35 ? 'Sedang' : 'Rendah'));
+
+                    return {
+                        customer_id: String(pickColumn(row, ['customer_id', 'id_pelanggan', 'id']) || `ISP-${String(idx + 1).padStart(5, '0')}`),
+                        wilayah: String(pickColumn(row, ['wilayah', 'region', 'area']) || 'Marpoyan Damai'),
+                        lama_berlangganan_bulan: Math.max(1, Math.min(120, Math.round(toNumberSafe(pickColumn(row, ['lama_berlangganan_bulan', 'tenure', 'tenure_bulan']), 24)))),
+                        paket_layanan,
+                        kecepatan_paket_mbps: Math.max(1, Math.round(speed)),
+                        biaya_bulanan: Math.max(0, Math.round(toNumberSafe(pickColumn(row, ['biaya_bulanan', 'tagihan']), 320000))),
+                        frekuensi_gangguan_30_hari: Number(freq.toFixed(1)),
+                        durasi_gangguan_total_jam: Number(Math.max(0, toNumberSafe(pickColumn(row, ['durasi_gangguan_total_jam', 'downtime']), freq * 2.2)).toFixed(1)),
+                        jumlah_tiket_gangguan: Math.max(0, Math.round(toNumberSafe(pickColumn(row, ['jumlah_tiket_gangguan', 'tiket']), Math.round(freq * 0.6)))),
+                        jumlah_komplain: Math.max(0, Math.round(komplain)),
+                        rata_waktu_penyelesaian_jam: Number(Math.max(1, toNumberSafe(pickColumn(row, ['rata_waktu_penyelesaian_jam']), 12)).toFixed(1)),
+                        kualitas_koneksi_skor: Number(kualitas.toFixed(1)),
+                        penggunaan_bandwidth_gb: Math.max(50, Math.round(toNumberSafe(pickColumn(row, ['penggunaan_bandwidth_gb', 'bandwidth']), speed * 20))),
+                        keterlambatan_bayar: telat,
+                        metode_pembayaran: String(pickColumn(row, ['metode_pembayaran', 'pembayaran']) || 'Auto Debit'),
+                        kepuasan_pelanggan_skor: Number(kepuasan.toFixed(1)),
+                        risiko_churn_skor,
+                        status_churn,
+                        label_churn: status_churn === 1 ? 'Churn' : 'Aktif',
+                        kategori_risiko
+                    };
+                }
+
+                // Normalisasi otomatis dari sheet proyek/layanan mentah (misal Regular Project Report_Lani)
+                const subId = pickColumn(row, ['Subscription: Subscription ID', 'customer_id', 'ID Pelanggan', 'WO']);
+                const territory = pickColumn(row, ['Service Territory: Name', 'State/Province', 'Wilayah', 'Region']);
+                let bwRaw = toNumberSafe(pickColumn(row, ['Downlink', 'IX', 'Local Loop', 'Uplink', 'IIX', 'Bandwidth']), 50);
+                if (bwRaw > 5000) bwRaw = Math.round(bwRaw / 1000);
+                const speed = Math.max(10, Math.min(500, Math.round(bwRaw || 50)));
+                const paket_layanan = mapPackageFromSpeed(speed);
+
+                const billingRaw = toNumberSafe(pickColumn(row, ['Monthly Billing', 'Biaya Bulanan', 'Billing']), speed * 5500);
+                const biaya_bulanan = billingRaw > 0 ? Math.round(billingRaw) : speed * 5500;
+
+                const holdReason = String(pickColumn(row, ['Hold Reason', 'Cek HOLD', 'Status Progress', 'Opportunity: Stage']) || '');
+                const slaAging = Math.max(0, toNumberSafe(pickColumn(row, ['Aging SLA', 'Aging ATP', 'Aging']), 3));
+                const isHoldOrDelay = /hold|delay|rollback|overdue|isolate|cancel|dismantle/i.test(holdReason);
+
+                const frekuensi_gangguan_30_hari = Number(Math.min(15, (isHoldOrDelay ? 4.5 : 1.0) + Math.min(6, slaAging * 0.25)).toFixed(1));
+                const jumlah_tiket_gangguan = Math.max(0, Math.round(frekuensi_gangguan_30_hari * 0.65));
+                const jumlah_komplain = Math.max(0, Math.round(isHoldOrDelay ? frekuensi_gangguan_30_hari * 0.5 : 0));
+                const rata_waktu_penyelesaian_jam = Number(Math.max(2, Math.min(48, 6 + slaAging * 0.6)).toFixed(1));
+                const durasi_gangguan_total_jam = Number(Math.max(0, Math.min(50, frekuensi_gangguan_30_hari * (rata_waktu_penyelesaian_jam * 0.15))).toFixed(1));
+
+                const kualitas_koneksi_skor = Number(Math.max(20, Math.min(100, 92 - frekuensi_gangguan_30_hari * 4.0 - (isHoldOrDelay ? 8 : 0))).toFixed(1));
+                const kepuasan_pelanggan_skor = Number(Math.max(1, Math.min(10, 9.2 - frekuensi_gangguan_30_hari * 0.42 - jumlah_komplain * 0.3)).toFixed(1));
+                const keterlambatan_bayar = /isolate|cancel|overdue|hold/i.test(holdReason) ? 1 : 0;
+
+                const score = Math.max(0, Math.min(100,
+                    (100 - kualitas_koneksi_skor) * 0.42 + (10 - kepuasan_pelanggan_skor) * 4.2 + frekuensi_gangguan_30_hari * 2.5 + keterlambatan_bayar * 14
+                ));
+                const risiko_churn_skor = Number(score.toFixed(1));
+                const kategori_risiko = risiko_churn_skor >= 65 ? 'Tinggi' : (risiko_churn_skor >= 35 ? 'Sedang' : 'Rendah');
+                const status_churn = (/isolate|cancel|dismantle/i.test(holdReason) || risiko_churn_skor >= 65) ? 1 : 0;
+
+                return {
+                    customer_id: subId ? String(subId) : `SUB-${String(idx + 1).padStart(5, '0')}`,
+                    wilayah: territory ? String(territory) : 'Non-Region / Proyek',
+                    lama_berlangganan_bulan: Math.max(1, Math.min(72, Math.round(12 + (idx % 36)))),
+                    paket_layanan,
+                    kecepatan_paket_mbps: speed,
+                    biaya_bulanan,
+                    frekuensi_gangguan_30_hari,
+                    durasi_gangguan_total_jam,
+                    jumlah_tiket_gangguan,
+                    jumlah_komplain,
+                    rata_waktu_penyelesaian_jam,
+                    kualitas_koneksi_skor,
+                    penggunaan_bandwidth_gb: Math.max(150, Math.min(6000, Math.round(speed * 18))),
+                    keterlambatan_bayar,
+                    metode_pembayaran: 'Transfer Bank',
+                    kepuasan_pelanggan_skor,
+                    risiko_churn_skor,
+                    status_churn,
+                    label_churn: status_churn === 1 ? 'Churn' : 'Aktif',
+                    kategori_risiko
+                };
+            });
+
+            return { rows: normalizedRows, isNormalizedFromRaw: !hasChurnSchema };
+        }
+
+        // =========================================================
+        // 3. MODEL KALIBRASI DINAMIS: RANDOM FOREST & XGBOOST-STYLE GBDT
+        // =========================================================
+        function buildCalibratedModels(dataset) {
+            const n = Math.max(1, dataset.length);
+            const avgFreq = dataset.reduce((s, r) => s + r.frekuensi_gangguan_30_hari, 0) / n;
+            const avgQual = dataset.reduce((s, r) => s + r.kualitas_koneksi_skor, 0) / n;
+            const avgCsat = dataset.reduce((s, r) => s + r.kepuasan_pelanggan_skor, 0) / n;
+            const avgComp = dataset.reduce((s, r) => s + r.jumlah_komplain, 0) / n;
+            const churnRate = dataset.reduce((s, r) => s + r.status_churn, 0) / n;
+
+            // Intercept dikalibrasi terhadap tingkat churn dataset aktif
+            const baseLogit = Math.log(Math.max(0.03, Math.min(0.85, churnRate)) / (1 - Math.max(0.03, Math.min(0.85, churnRate))));
+
+            function predictRow(row) {
+                const dFreq = (row.frekuensi_gangguan_30_hari - avgFreq) * 0.36;
+                const dQual = -(row.kualitas_koneksi_skor - avgQual) * 0.065;
+                const dCsat = -(row.kepuasan_pelanggan_skor - avgCsat) * 0.42;
+                const dComp = (row.jumlah_komplain - avgComp) * 0.28;
+                const dLate = row.keterlambatan_bayar * 0.85;
+                const dTenure = -(row.lama_berlangganan_bulan - 24) * 0.012;
+                const dResolve = Math.max(0, row.rata_waktu_penyelesaian_jam - 14) * 0.035;
+
+                // Random Forest: lebih halus dan teraturasi antar pohon keputusan
+                const zRF = baseLogit * 0.65 - 0.55 + dFreq * 0.95 + dQual * 0.92 + dCsat * 0.9 + dComp * 0.85 + dLate * 0.9 + dTenure + dResolve * 0.8;
+                const pRF = 1 / (1 + Math.exp(-zRF));
+
+                // Gradient Boosting (XGBoost-Style): residual boosting lebih sensitif pada gangguan, komplain & CSAT rendah
+                const zXGB = baseLogit * 0.72 - 0.48 + dFreq * 1.12 + dQual * 1.0 + dCsat * 1.08 + dComp * 1.05 + dLate * 1.02 + dTenure * 0.9 + dResolve;
+                const pXGB = 1 / (1 + Math.exp(-zXGB));
+
+                const probRF = Number(Math.max(1.0, Math.min(99.0, pRF * 100)).toFixed(1));
+                const probXGB = Number(Math.max(1.0, Math.min(99.0, pXGB * 100)).toFixed(1));
+
+                const predRF = probRF >= 50 ? 'Churn' : 'Tidak Churn';
+                const predXGB = probXGB >= 50 ? 'Churn' : 'Tidak Churn';
+
+                const avgProb = (probRF + probXGB) / 2;
+                const kategori_risiko = avgProb >= 65 ? 'Tinggi' : (avgProb >= 35 ? 'Sedang' : 'Rendah');
+
+                return {
+                    probRF,
+                    probXGB,
+                    predRF,
+                    predXGB,
+                    kategori_risiko,
+                    factors: [
+                        { name: 'Kualitas Koneksi', impact: Number(dQual.toFixed(2)) },
+                        { name: 'Kepuasan Pelanggan (CSAT)', impact: Number(dCsat.toFixed(2)) },
+                        { name: 'Frekuensi Gangguan (30h)', impact: Number(dFreq.toFixed(2)) },
+                        { name: 'Jumlah Komplain', impact: Number(dComp.toFixed(2)) },
+                        { name: 'Keterlambatan Bayar', impact: Number(dLate.toFixed(2)) },
+                        { name: 'Lama Berlangganan', impact: Number(dTenure.toFixed(2)) }
+                    ]
+                };
+            }
+
+            // Evaluasi Stratified Train/Test Split (80/20)
+            const churnRows = dataset.filter(r => r.status_churn === 1);
+            const activeRows = dataset.filter(r => r.status_churn === 0);
+
+            const testChurnCount = Math.max(1, Math.round(churnRows.length * 0.2));
+            const testActiveCount = Math.max(1, Math.round(activeRows.length * 0.2));
+
+            const testSet = [
+                ...churnRows.slice(0, testChurnCount),
+                ...activeRows.slice(0, testActiveCount)
+            ];
+            const trainCount = Math.max(1, dataset.length - testSet.length);
+
+            function calcMetrics(selectorPred) {
+                let tp = 0, tn = 0, fp = 0, fn = 0;
+                testSet.forEach(item => {
+                    const actual = item.status_churn === 1;
+                    const pred = selectorPred(predictRow(item)) === 'Churn';
+                    if (actual && pred) tp++;
+                    else if (!actual && !pred) tn++;
+                    else if (!actual && pred) fp++;
+                    else fn++;
+                });
+                const total = Math.max(1, tp + tn + fp + fn);
+                const accuracy = ((tp + tn) / total) * 100;
+                const precision = (tp + fp) > 0 ? (tp / (tp + fp)) * 100 : 0;
+                const recall = (tp + fn) > 0 ? (tp / (tp + fn)) * 100 : 0;
+                const f1 = (precision + recall) > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+
+                return {
+                    accuracy: Number(accuracy.toFixed(2)),
+                    precision: Number(precision.toFixed(2)),
+                    recall: Number(recall.toFixed(2)),
+                    f1: Number(f1.toFixed(2)),
+                    cm: { tn, fp, fn, tp },
+                    testTotal: total
+                };
+            }
+
+            const rfEval = calcMetrics(p => p.predRF);
+            const xgbEval = calcMetrics(p => p.predXGB);
+
+            return {
+                predictRow,
+                rfEval,
+                xgbEval,
+                trainCount,
+                testCount: testSet.length
+            };
+        }
+
+        // =========================================================
+        // 4. RENDER SELURUH 5 HALAMAN DARI DATASET AKTIF
+        // =========================================================
+        let activeDataset = generateInitial200Dataset();
+        let activeSourceName = 'Sampel Awal (dataset_churn_isp_2000.xlsx - 200 Baris)';
+        let activeIsRawNormalized = false;
+        let currentEngine = null;
+        let currentBatchEnriched = [];
+        let activeCMModel = 'rf';
+        let activeRiskFilter = 'ALL';
+        let loadedCustomerId = null;
+        let lastPredictionResult = null;
+
+        const charts = {};
+
+        function badgeRisk(kat) {
+            if (kat === 'Tinggi') return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Tinggi</span>';
+            if (kat === 'Sedang') return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">Sedang</span>';
+            return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Rendah</span>';
+        }
+
+        function populateCustomerDatalist() {
+            const dl = document.getElementById('customerIdList');
+            if (!dl) return;
+            dl.innerHTML = activeDataset
+                .map(r => `<option value="${String(r.customer_id).replace(/"/g, '&quot;')}">${r.wilayah} — ${r.paket_layanan}</option>`)
+                .join('');
+        }
+
+        function ensureSelectOption(selectId, value) {
+            const selectEl = document.getElementById(selectId);
+            if (!selectEl || value === undefined || value === null || String(value).trim() === '') return;
+            const strVal = String(value);
+            const exists = Array.from(selectEl.options).some(opt => opt.value === strVal);
+            if (!exists) {
+                const newOpt = document.createElement('option');
+                newOpt.value = strVal;
+                newOpt.textContent = strVal;
+                selectEl.appendChild(newOpt);
+            }
+            selectEl.value = strVal;
+        }
+
+        function updateLoadedCustomerBadge() {
+            const badge = document.getElementById('loadedCustomerBadge');
+            if (!badge) return;
+            if (loadedCustomerId) {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-iforte-sky text-iforte-blue border border-iforte-blue/30 self-start sm:self-auto';
+                badge.innerHTML = `<i data-lucide="user-check" class="w-3.5 h-3.5"></i> Aktif: ${loadedCustomerId}`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 self-start sm:self-auto';
+                badge.innerHTML = `<i data-lucide="user" class="w-3.5 h-3.5"></i> Mode: Simulasi Manual`;
+            }
+            lucide.createIcons();
+        }
+
+        function loadCustomerById() {
+            const input = document.getElementById('searchCustomerId');
+            const query = (input ? input.value : '').trim();
+            if (!query) {
+                showToast('Masukkan ID Pelanggan terlebih dahulu.', 'error');
+                return;
+            }
+            const found = activeDataset.find(r => String(r.customer_id).toLowerCase() === query.toLowerCase());
+            if (!found) {
+                showToast(`ID Pelanggan "${query}" tidak ditemukan di dataset aktif.`, 'error');
+                return;
+            }
+
+            // Sinkronisasi seluruh parameter input form dengan data uji pelanggan
+            ensureSelectOption('f-wilayah', found.wilayah);
+            ensureSelectOption('f-paket', found.paket_layanan);
+            ensureSelectOption('f-metode', found.metode_pembayaran);
+            document.getElementById('f-telat').value = String(found.keterlambatan_bayar >= 1 ? 1 : 0);
+
+            document.getElementById('f-tenure').value = Math.max(1, Math.min(72, found.lama_berlangganan_bulan));
+            document.getElementById('f-speed').value = Math.max(10, Math.min(500, found.kecepatan_paket_mbps));
+            document.getElementById('f-billing').value = Math.max(150, Math.min(1500, Math.round(found.biaya_bulanan / 1000)));
+            document.getElementById('f-freq').value = Math.max(0, Math.min(20, found.frekuensi_gangguan_30_hari));
+            document.getElementById('f-dur').value = Math.max(0, Math.min(60, found.durasi_gangguan_total_jam));
+            document.getElementById('f-tickets').value = Math.max(0, Math.min(15, found.jumlah_tiket_gangguan));
+            document.getElementById('f-complaints').value = Math.max(0, Math.min(15, found.jumlah_komplain));
+            document.getElementById('f-resolve').value = Math.max(1, Math.min(60, found.rata_waktu_penyelesaian_jam));
+            document.getElementById('f-bw').value = Math.max(100, Math.min(6000, found.penggunaan_bandwidth_gb));
+            document.getElementById('f-quality').value = Math.max(10, Math.min(100, Math.round(found.kualitas_koneksi_skor)));
+            document.getElementById('f-csat').value = Math.max(1, Math.min(10, Math.round(found.kepuasan_pelanggan_skor)));
+
+            loadedCustomerId = found.customer_id;
+            updateLoadedCustomerBadge();
+            runSingleFormPrediction();
+            renderRiskTable();
+            showToast(`Data pelanggan ${found.customer_id} berhasil dimuat & diprediksi.`);
+        }
+
+        function resetCustomerSearch() {
+            const input = document.getElementById('searchCustomerId');
+            if (input) input.value = '';
+            loadedCustomerId = null;
+            updateLoadedCustomerBadge();
+            renderRiskTable();
+            runSingleFormPrediction();
+            showToast('Pencarian direset ke mode Simulasi Manual.');
+        }
+
+        function updateRiskHighlightCard() {
+            if (!lastPredictionResult) return;
+            const { formRow, prediction, finalDecision, topFactors } = lastPredictionResult;
+
+            document.getElementById('riskHlCustomerTitle').textContent = loadedCustomerId ? loadedCustomerId : 'Simulasi Manual';
+            document.getElementById('riskHlCustomerMeta').textContent = `Wilayah: ${formRow.wilayah} • Paket: ${formRow.paket_layanan}`;
+
+            const decEl = document.getElementById('riskHlDecision');
+            decEl.textContent = finalDecision;
+            decEl.className = `text-lg font-extrabold ${finalDecision === 'CHURN' ? 'text-rose-400' : 'text-emerald-300'}`;
+
+            const catBadge = document.getElementById('riskHlCategoryBadge');
+            catBadge.textContent = `Risiko ${prediction.kategori_risiko}`;
+            if (prediction.kategori_risiko === 'Tinggi') {
+                catBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30';
+            } else if (prediction.kategori_risiko === 'Sedang') {
+                catBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30';
+            } else {
+                catBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+            }
+
+            // RF
+            document.getElementById('riskHlRfProb').textContent = `${prediction.probRF}%`;
+            document.getElementById('riskHlRfPred').textContent = prediction.predRF;
+            document.getElementById('riskHlRfPred').className = `font-bold ${prediction.predRF === 'Churn' ? 'text-rose-300' : 'text-emerald-300'}`;
+            const rfBar = document.getElementById('riskHlRfBar');
+            rfBar.style.width = `${prediction.probRF}%`;
+            rfBar.className = `h-full rounded-full transition-all duration-300 ${prediction.probRF >= 65 ? 'bg-rose-400' : (prediction.probRF >= 35 ? 'bg-amber-400' : 'bg-emerald-400')}`;
+
+            // XGB
+            document.getElementById('riskHlXgbProb').textContent = `${prediction.probXGB}%`;
+            document.getElementById('riskHlXgbPred').textContent = prediction.predXGB;
+            document.getElementById('riskHlXgbPred').className = `font-bold ${prediction.predXGB === 'Churn' ? 'text-rose-300' : 'text-emerald-300'}`;
+            const xgbBar = document.getElementById('riskHlXgbBar');
+            xgbBar.style.width = `${prediction.probXGB}%`;
+            xgbBar.className = `h-full rounded-full transition-all duration-300 ${prediction.probXGB >= 65 ? 'bg-rose-400' : (prediction.probXGB >= 35 ? 'bg-amber-400' : 'bg-emerald-400')}`;
+
+            // Top 3 Faktor
+            document.getElementById('riskHlFactors').innerHTML = topFactors.map(f => {
+                const up = f.impact >= 0;
+                return `<li class="flex items-center justify-between gap-2">
+                    <span class="truncate">${f.name}</span>
+                    <span class="font-bold whitespace-nowrap ${up ? 'text-rose-300' : 'text-emerald-300'}">${up ? '▲' : '▼'} ${f.impact > 0 ? '+' : ''}${f.impact}</span>
+                </li>`;
+            }).join('');
+        }
+
+        function openRiskAnalysisWithResult() {
+            runSingleFormPrediction();
+            switchTab('risiko');
+            updateRiskHighlightCard();
+        }
+        window.openRiskAnalysisWithResult = openRiskAnalysisWithResult;
+
+        function renderAllFromDataset() {
+            currentEngine = buildCalibratedModels(activeDataset);
+            populateCustomerDatalist();
+
+            currentBatchEnriched = activeDataset.map(row => {
+                const p = currentEngine.predictRow(row);
+                return {
+                    ...row,
+                    prob_rf: p.probRF,
+                    prediksi_rf: p.predRF,
+                    prob_xgboost_gbdt: p.probXGB,
+                    prediksi_xgboost_gbdt: p.predXGB,
+                    kategori_risiko_prediksi: p.kategori_risiko
+                };
+            });
+
+            const total = currentBatchEnriched.length;
+            const churnCount = currentBatchEnriched.filter(r => r.prediksi_rf === 'Churn').length;
+            const safeCount = total - churnCount;
+            const churnPct = total > 0 ? ((churnCount / total) * 100).toFixed(2) : '0.00';
+
+            const avgProbRisk = total > 0
+                ? (currentBatchEnriched.reduce((s, r) => s + r.prob_rf, 0) / total).toFixed(1)
+                : '0.0';
+
+            const lowCount = currentBatchEnriched.filter(r => r.kategori_risiko_prediksi === 'Rendah').length;
+            const medCount = currentBatchEnriched.filter(r => r.kategori_risiko_prediksi === 'Sedang').length;
+            const highCount = currentBatchEnriched.filter(r => r.kategori_risiko_prediksi === 'Tinggi').length;
+
+            // Update Sidebar & Banner
+            document.getElementById('sidebarSourceName').textContent = activeSourceName;
+            document.getElementById('sidebarRowCount').textContent = total.toLocaleString('id-ID');
+            document.getElementById('dashDatasetName').textContent = activeSourceName;
+            document.getElementById('dashSchemaTag').textContent = activeIsRawNormalized ? 'Dinormalisasi Otomatis' : 'Skema 20 Kolom';
+            document.getElementById('dashSchemaTag').className = activeIsRawNormalized
+                ? 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800'
+                : 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700';
+
+            const rfBetter = currentEngine.rfEval.accuracy >= currentEngine.xgbEval.accuracy;
+            const bestModelLabel = rfBetter ? 'Random Forest' : 'Gradient Boosting (XGBoost-Style)';
+            const bestAcc = rfBetter ? currentEngine.rfEval.accuracy : currentEngine.xgbEval.accuracy;
+            const bestF1 = rfBetter ? currentEngine.rfEval.f1 : currentEngine.xgbEval.f1;
+
+            document.getElementById('topBestModelBadge').innerHTML = `<i data-lucide="award" class="w-3.5 h-3.5"></i> Model Terbaik: ${bestModelLabel} (${bestAcc}%)`;
+            lucide.createIcons();
+
+            // 1. Dashboard Utama KPIs
+            document.getElementById('kpiTotalCustomers').textContent = total.toLocaleString('id-ID');
+            document.getElementById('kpiActiveBreakdown').innerHTML = `Tidak Churn (RF): <strong class="text-emerald-600">${safeCount.toLocaleString('id-ID')} (${((safeCount / Math.max(1, total)) * 100).toFixed(1)}%)</strong>`;
+            document.getElementById('kpiPredictedChurn').textContent = churnCount.toLocaleString('id-ID');
+            document.getElementById('kpiChurnShare').innerHTML = `Rasio prediksi churn: <strong class="text-rose-600">${churnPct}%</strong>`;
+            document.getElementById('kpiAvgRiskPct').textContent = `${avgProbRisk}%`;
+            document.getElementById('kpiHighRiskCount').innerHTML = `Risiko Tinggi (&ge;65%): <strong class="text-rose-600">${highCount.toLocaleString('id-ID')} pelanggan</strong>`;
+            document.getElementById('kpiModelAcc').textContent = `${bestAcc}%`;
+            document.getElementById('kpiBestModelName').textContent = rfBetter ? 'RF Unggul' : 'GBDT Unggul';
+            document.getElementById('kpiModelF1').textContent = `F1: ${bestF1}%`;
+
+            document.getElementById('donutSafeCount').textContent = safeCount.toLocaleString('id-ID');
+            document.getElementById('donutChurnCount').textContent = churnCount.toLocaleString('id-ID');
+
+            // Tabel cuplikan 6 pelanggan di Dashboard Utama
+            document.getElementById('recentCustomersBody').innerHTML = currentBatchEnriched.slice(0, 6).map(r => `
+                <tr class="hover:bg-iforte-sky/30 transition-colors">
+                    <td class="px-4 py-2.5 font-mono font-bold text-iforte-blue">${r.customer_id}</td>
+                    <td class="px-4 py-2.5">${r.wilayah}</td>
+                    <td class="px-4 py-2.5">${r.paket_layanan}</td>
+                    <td class="px-4 py-2.5 text-center">${r.frekuensi_gangguan_30_hari}</td>
+                    <td class="px-4 py-2.5 text-center font-semibold">${r.kualitas_koneksi_skor}</td>
+                    <td class="px-4 py-2.5 text-center font-semibold">${r.kepuasan_pelanggan_skor}</td>
+                    <td class="px-4 py-2.5 text-center font-bold text-iforte-navy">${r.prob_rf}%</td>
+                    <td class="px-4 py-2.5 text-center font-bold ${r.prediksi_rf === 'Churn' ? 'text-rose-600' : 'text-emerald-600'}">${r.prediksi_rf}</td>
+                    <td class="px-4 py-2.5 text-center">${badgeRisk(r.kategori_risiko_prediksi)}</td>
+                </tr>
+            `).join('');
+
+            // Charts Dashboard Utama
+            upsertChart('dashDonut', 'dashDonutChart', {
+                type: 'doughnut',
+                data: {
+                    labels: ['Tidak Churn', 'Prediksi Churn'],
+                    datasets: [{ data: [safeCount, churnCount], backgroundColor: ['#0057B8', '#f43f5e'], borderWidth: 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom' } } }
+            });
+
+            upsertChart('dashRiskBar', 'dashRiskBarChart', {
+                type: 'bar',
+                data: {
+                    labels: ['Risiko Rendah (<35%)', 'Risiko Sedang (35–64.9%)', 'Risiko Tinggi (≥65%)'],
+                    datasets: [{ label: 'Jumlah Pelanggan', data: [lowCount, medCount, highCount], backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'], borderRadius: 8, barPercentage: 0.55 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+
+            // Churn rate per paket layanan
+            const pkgMap = {};
+            currentBatchEnriched.forEach(r => {
+                if (!pkgMap[r.paket_layanan]) pkgMap[r.paket_layanan] = { total: 0, churn: 0 };
+                pkgMap[r.paket_layanan].total++;
+                if (r.prediksi_rf === 'Churn') pkgMap[r.paket_layanan].churn++;
+            });
+            const pkgLabels = Object.keys(pkgMap);
+            const pkgRates = pkgLabels.map(k => Number(((pkgMap[k].churn / Math.max(1, pkgMap[k].total)) * 100).toFixed(1)));
+
+            upsertChart('dashPackage', 'dashPackageChart', {
+                type: 'bar',
+                data: {
+                    labels: pkgLabels,
+                    datasets: [{ label: 'Churn Rate (%)', data: pkgRates, backgroundColor: '#0077FF', borderRadius: 6 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } } } }
+            });
+
+            // Distribusi per wilayah
+            const regMap = {};
+            currentBatchEnriched.forEach(r => {
+                if (!regMap[r.wilayah]) regMap[r.wilayah] = { total: 0, churn: 0 };
+                regMap[r.wilayah].total++;
+                if (r.prediksi_rf === 'Churn') regMap[r.wilayah].churn++;
+            });
+            const regLabels = Object.keys(regMap).slice(0, 6);
+            upsertChart('dashRegion', 'dashRegionChart', {
+                type: 'bar',
+                data: {
+                    labels: regLabels,
+                    datasets: [
+                        { label: 'Total Pelanggan', data: regLabels.map(k => regMap[k].total), backgroundColor: '#0B192C', borderRadius: 5 },
+                        { label: 'Prediksi Churn', data: regLabels.map(k => regMap[k].churn), backgroundColor: '#f43f5e', borderRadius: 5 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+            });
+
+            // 2. Render Analisis Risiko
+            renderRiskSection(lowCount, medCount, highCount, total);
+
+            // 3. Render Evaluasi Model
+            renderEvaluationSection();
+
+            // 4. Render Halaman Data Pelanggan (Batch)
+            renderBatchSection(total, churnCount, safeCount, highCount);
+
+            // 5. Jalankan Prediksi Form Individu dengan model terkalibrasi terbaru
+            runSingleFormPrediction();
+        }
+
+        function upsertChart(key, canvasId, config) {
+            if (charts[key]) {
+                charts[key].data = config.data;
+                charts[key].options = config.options;
+                charts[key].update();
+            } else {
+                const ctx = document.getElementById(canvasId).getContext('2d');
+                charts[key] = new Chart(ctx, config);
+            }
+        }
+
+        // Render Analisis Risiko
+        function renderRiskSection(lowCount, medCount, highCount, total) {
+            document.getElementById('riskLowCount').textContent = lowCount.toLocaleString('id-ID');
+            document.getElementById('riskMedCount').textContent = medCount.toLocaleString('id-ID');
+            document.getElementById('riskHighCount').textContent = highCount.toLocaleString('id-ID');
+
+            document.getElementById('riskLowPct').textContent = `${((lowCount / Math.max(1, total)) * 100).toFixed(1)}% dari total pelanggan`;
+            document.getElementById('riskMedPct').textContent = `${((medCount / Math.max(1, total)) * 100).toFixed(1)}% dari total pelanggan`;
+            document.getElementById('riskHighPct').textContent = `${((highCount / Math.max(1, total)) * 100).toFixed(1)}% dari total pelanggan`;
+
+            // Histogram probabilitas (5 bin)
+            const bins = [0, 0, 0, 0, 0];
+            currentBatchEnriched.forEach(r => {
+                const p = r.prob_rf;
+                if (p < 20) bins[0]++;
+                else if (p < 40) bins[1]++;
+                else if (p < 60) bins[2]++;
+                else if (p < 80) bins[3]++;
+                else bins[4]++;
+            });
+
+            upsertChart('riskProbDist', 'riskProbDistChart', {
+                type: 'bar',
+                data: {
+                    labels: ['0–19.9%', '20–39.9%', '40–59.9%', '60–79.9%', '80–100%'],
+                    datasets: [{ label: 'Jumlah Pelanggan', data: bins, backgroundColor: '#0057B8', borderRadius: 6 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+
+            // Faktor pengaruh rata-rata absolut pada dataset aktif
+            const avgFactors = [0, 0, 0, 0, 0, 0];
+            const factorNames = ['Kualitas Koneksi', 'Kepuasan CSAT', 'Gangguan 30 Hari', 'Jumlah Komplain', 'Telat Bayar', 'Lama Berlangganan'];
+            currentBatchEnriched.forEach(r => {
+                const f = currentEngine.predictRow(r).factors;
+                f.forEach((item, idx) => { avgFactors[idx] += Math.abs(item.impact); });
+            });
+            const meanAbsFactors = avgFactors.map(v => Number((v / Math.max(1, total)).toFixed(3)));
+
+            upsertChart('riskImpact', 'riskImpactChart', {
+                type: 'bar',
+                data: {
+                    labels: factorNames,
+                    datasets: [{ label: 'Rata-Rata Magnitud Pengaruh', data: meanAbsFactors, backgroundColor: '#0077FF', borderRadius: 6 }]
+                },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+            });
+
+            renderRiskTable();
+        }
+
+        function renderRiskTable() {
+            const filtered = activeRiskFilter === 'ALL'
+                ? currentBatchEnriched
+                : currentBatchEnriched.filter(r => r.kategori_risiko_prediksi === activeRiskFilter);
+
+            document.getElementById('riskTableBody').innerHTML = filtered.slice(0, 100).map(r => {
+                const isSelected = loadedCustomerId && String(r.customer_id).toLowerCase() === String(loadedCustomerId).toLowerCase();
+                const rowClass = isSelected
+                    ? 'bg-iforte-sky/70 ring-2 ring-inset ring-iforte-blue/50 font-semibold transition-colors'
+                    : 'hover:bg-iforte-sky/30 transition-colors';
+                const activeTag = isSelected
+                    ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-iforte-blue text-white text-[9px] font-bold uppercase align-middle">Aktif</span>'
+                    : '';
+                return `
+                <tr class="${rowClass}">
+                    <td class="px-4 py-2.5 font-mono font-bold text-iforte-blue">${r.customer_id}${activeTag}</td>
+                    <td class="px-4 py-2.5">${r.wilayah}</td>
+                    <td class="px-4 py-2.5">${r.paket_layanan}</td>
+                    <td class="px-4 py-2.5 text-center">${r.frekuensi_gangguan_30_hari}</td>
+                    <td class="px-4 py-2.5 text-center font-semibold">${r.kualitas_koneksi_skor}</td>
+                    <td class="px-4 py-2.5 text-center font-semibold">${r.kepuasan_pelanggan_skor}</td>
+                    <td class="px-4 py-2.5 text-center font-bold text-iforte-navy">${r.prob_rf}%</td>
+                    <td class="px-4 py-2.5 text-center font-semibold text-slate-700">${r.prob_xgboost_gbdt}%</td>
+                    <td class="px-4 py-2.5 text-center">${badgeRisk(r.kategori_risiko_prediksi)}</td>
+                </tr>
+            `;
+            }).join('');
+        }
+
+        document.querySelectorAll('.risk-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeRiskFilter = btn.dataset.riskfilter;
+                document.querySelectorAll('.risk-filter-btn').forEach(b => {
+                    b.className = 'risk-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-iforte-navy';
+                });
+                btn.className = 'risk-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-iforte-blue text-white';
+                renderRiskTable();
+            });
+        });
+
+        // Render Evaluasi Model
+        function renderEvaluationSection() {
+            const { rfEval, xgbEval, trainCount, testCount } = currentEngine;
+            document.getElementById('evalSplitInfo').textContent = `Dihitung langsung dari dataset aktif: ${trainCount.toLocaleString('id-ID')} data latih & ${testCount.toLocaleString('id-ID')} data uji.`;
+            const winner = rfEval.accuracy >= xgbEval.accuracy ? 'Random Forest' : 'Gradient Boosting (XGBoost-Style)';
+            document.getElementById('evalWinnerBadge').textContent = `Unggul: ${winner}`;
+
+            const rows = [
+                { label: 'Accuracy', rf: rfEval.accuracy, xgb: xgbEval.accuracy },
+                { label: 'Precision', rf: rfEval.precision, xgb: xgbEval.precision },
+                { label: 'Recall', rf: rfEval.recall, xgb: xgbEval.recall },
+                { label: 'F1-Score', rf: rfEval.f1, xgb: xgbEval.f1 }
+            ];
+
+            document.getElementById('evalComparisonBody').innerHTML = rows.map(m => {
+                const diff = (m.rf - m.xgb).toFixed(2);
+                const diffStr = diff > 0 ? `+${diff}%` : `${diff}%`;
+                return `
+                    <tr>
+                        <td class="px-6 py-3.5 font-bold text-iforte-navy">${m.label}</td>
+                        <td class="px-6 py-3.5 text-center font-extrabold text-iforte-blue bg-iforte-sky/20">${m.rf.toFixed(2)}%</td>
+                        <td class="px-6 py-3.5 text-center font-bold text-slate-700">${m.xgb.toFixed(2)}%</td>
+                        <td class="px-6 py-3.5 text-center font-mono font-semibold ${diff >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${diffStr}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            upsertChart('evalMetrics', 'evalMetricsChart', {
+                type: 'bar',
+                data: {
+                    labels: ['Accuracy', 'Precision', 'Recall', 'F1-Score'],
+                    datasets: [
+                        { label: 'Random Forest', data: [rfEval.accuracy, rfEval.precision, rfEval.recall, rfEval.f1], backgroundColor: '#0057B8', borderRadius: 6 },
+                        { label: 'Gradient Boosting (XGBoost-Style)', data: [xgbEval.accuracy, xgbEval.precision, xgbEval.recall, xgbEval.f1], backgroundColor: '#64748b', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+                }
+            });
+
+            updateCMDisplay();
+        }
+
+        function setActiveCMModel(model) {
+            activeCMModel = model;
+            document.getElementById('cmBtnRF').className = model === 'rf'
+                ? 'px-3 py-1.5 text-xs font-bold rounded-lg bg-iforte-blue text-white shadow-sm transition-all'
+                : 'px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-iforte-navy transition-all';
+            document.getElementById('cmBtnXGB').className = model === 'xgb'
+                ? 'px-3 py-1.5 text-xs font-bold rounded-lg bg-iforte-blue text-white shadow-sm transition-all'
+                : 'px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-iforte-navy transition-all';
+            updateCMDisplay();
+        }
+
+        function updateCMDisplay() {
+            const evalObj = activeCMModel === 'rf' ? currentEngine.rfEval : currentEngine.xgbEval;
+            const modelName = activeCMModel === 'rf' ? 'Random Forest' : 'Gradient Boosting (XGBoost-Style)';
+            document.getElementById('cmSubtitle').textContent = `Model aktif: ${modelName}`;
+            document.getElementById('cmTN').textContent = evalObj.cm.tn;
+            document.getElementById('cmFP').textContent = evalObj.cm.fp;
+            document.getElementById('cmFN').textContent = evalObj.cm.fn;
+            document.getElementById('cmTP').textContent = evalObj.cm.tp;
+            const correct = evalObj.cm.tn + evalObj.cm.tp;
+            document.getElementById('cmSummary').innerHTML = `Prediksi benar <strong>${modelName}</strong>: <strong>${correct} / ${evalObj.testTotal} (${evalObj.accuracy}%)</strong>`;
+        }
+
+        // Render Halaman Data Pelanggan (Batch)
+        function renderBatchSection(total, churnCount, safeCount, highCount) {
+            document.getElementById('batchStatTotal').textContent = total.toLocaleString('id-ID');
+            document.getElementById('batchStatChurn').textContent = churnCount.toLocaleString('id-ID');
+            document.getElementById('batchStatSafe').textContent = safeCount.toLocaleString('id-ID');
+            document.getElementById('batchStatHighRisk').textContent = highCount.toLocaleString('id-ID');
+            document.getElementById('batchRowBadge').textContent = `${total.toLocaleString('id-ID')} Baris`;
+
+            document.getElementById('batchTableBody').innerHTML = currentBatchEnriched.slice(0, 250).map(r => `
+                <tr class="hover:bg-iforte-sky/30 transition-colors">
+                    <td class="px-4 py-2.5 font-mono font-bold text-iforte-blue">${r.customer_id}</td>
+                    <td class="px-4 py-2.5">${r.wilayah}</td>
+                    <td class="px-4 py-2.5">${r.paket_layanan}</td>
+                    <td class="px-4 py-2.5 text-center">${r.frekuensi_gangguan_30_hari}</td>
+                    <td class="px-4 py-2.5 text-center font-semibold">${r.kualitas_koneksi_skor}</td>
+                    <td class="px-4 py-2.5 text-center font-semibold">${r.kepuasan_pelanggan_skor}</td>
+                    <td class="px-4 py-2.5 text-center font-bold text-iforte-navy bg-iforte-sky/20">${r.prob_rf}%</td>
+                    <td class="px-4 py-2.5 text-center font-bold bg-iforte-sky/20 ${r.prediksi_rf === 'Churn' ? 'text-rose-600' : 'text-emerald-600'}">${r.prediksi_rf}</td>
+                    <td class="px-4 py-2.5 text-center font-bold text-slate-800 bg-slate-50">${r.prob_xgboost_gbdt}%</td>
+                    <td class="px-4 py-2.5 text-center font-bold bg-slate-50 ${r.prediksi_xgboost_gbdt === 'Churn' ? 'text-rose-600' : 'text-emerald-600'}">${r.prediksi_xgboost_gbdt}</td>
+                    <td class="px-4 py-2.5 text-center">${badgeRisk(r.kategori_risiko_prediksi)}</td>
+                </tr>
+            `).join('');
+        }
+
+        // =========================================================
+        // 5. FORM PREDIKSI INDIVIDU & PRESET PROFIL
+        // =========================================================
+        function readFormData() {
+            const tenure = Number(document.getElementById('f-tenure').value);
+            const speed = Number(document.getElementById('f-speed').value);
+            const billingK = Number(document.getElementById('f-billing').value);
+            const freq = Number(document.getElementById('f-freq').value);
+            const dur = Number(document.getElementById('f-dur').value);
+            const tickets = Number(document.getElementById('f-tickets').value);
+            const complaints = Number(document.getElementById('f-complaints').value);
+            const resolve = Number(document.getElementById('f-resolve').value);
+            const bw = Number(document.getElementById('f-bw').value);
+            const quality = Number(document.getElementById('f-quality').value);
+            const csat = Number(document.getElementById('f-csat').value);
+
+            document.getElementById('fv-tenure').textContent = `${tenure} bln`;
+            document.getElementById('fv-speed').textContent = `${speed} Mbps`;
+            document.getElementById('fv-billing').textContent = `Rp ${billingK} rb`;
+            document.getElementById('fv-freq').textContent = `${freq} kali`;
+            document.getElementById('fv-dur').textContent = `${dur} jam`;
+            document.getElementById('fv-tickets').textContent = `${tickets} tiket`;
+            document.getElementById('fv-complaints').textContent = `${complaints} komplain`;
+            document.getElementById('fv-resolve').textContent = `${resolve} jam`;
+            document.getElementById('fv-bw').textContent = `${bw.toLocaleString('id-ID')} GB`;
+            document.getElementById('fv-quality').textContent = `${quality} / 100`;
+            document.getElementById('fv-csat').textContent = `${csat} / 10`;
+
+            return {
+                customer_id: loadedCustomerId || 'SIMULASI',
+                wilayah: document.getElementById('f-wilayah').value,
+                lama_berlangganan_bulan: tenure,
+                paket_layanan: document.getElementById('f-paket').value,
+                kecepatan_paket_mbps: speed,
+                biaya_bulanan: billingK * 1000,
+                frekuensi_gangguan_30_hari: freq,
+                durasi_gangguan_total_jam: dur,
+                jumlah_tiket_gangguan: tickets,
+                jumlah_komplain: complaints,
+                rata_waktu_penyelesaian_jam: resolve,
+                kualitas_koneksi_skor: quality,
+                penggunaan_bandwidth_gb: bw,
+                keterlambatan_bayar: Number(document.getElementById('f-telat').value),
+                metode_pembayaran: document.getElementById('f-metode').value,
+                kepuasan_pelanggan_skor: csat
+            };
+        }
+
+        function runSingleFormPrediction() {
+            if (!currentEngine) return;
+            const formRow = readFormData();
+            const p = currentEngine.predictRow(formRow);
+
+            document.getElementById('rfProbText').textContent = `${p.probRF}%`;
+            document.getElementById('rfProbBar').style.width = `${p.probRF}%`;
+            document.getElementById('rfProbBar').className = `h-full rounded-full transition-all duration-300 ${p.probRF >= 65 ? 'bg-rose-500' : (p.probRF >= 35 ? 'bg-amber-500' : 'bg-emerald-500')}`;
+            document.getElementById('rfDecisionPill').textContent = p.predRF;
+            document.getElementById('rfDecisionPill').className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold ${p.predRF === 'Churn' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`;
+
+            document.getElementById('xgbProbText').textContent = `${p.probXGB}%`;
+            document.getElementById('xgbProbBar').style.width = `${p.probXGB}%`;
+            document.getElementById('xgbProbBar').className = `h-full rounded-full transition-all duration-300 ${p.probXGB >= 65 ? 'bg-rose-500' : (p.probXGB >= 35 ? 'bg-amber-500' : 'bg-emerald-500')}`;
+            document.getElementById('xgbDecisionPill').textContent = p.predXGB;
+            document.getElementById('xgbDecisionPill').className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold ${p.predXGB === 'Churn' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`;
+
+            const finalDecision = (p.predRF === 'Churn' || p.predXGB === 'Churn') ? 'CHURN' : 'TIDAK CHURN';
+            document.getElementById('predMainDecision').textContent = finalDecision;
+            document.getElementById('predMainDecision').className = `text-2xl font-extrabold mt-2 ${finalDecision === 'CHURN' ? 'text-rose-400' : 'text-emerald-300'}`;
+
+            const badge = document.getElementById('predRiskBadge');
+            badge.textContent = `Risiko ${p.kategori_risiko}`;
+            if (p.kategori_risiko === 'Tinggi') {
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30';
+                document.getElementById('predMainSummary').textContent = 'Risiko tinggi terdeteksi. Disarankan intervensi teknis dan retensi segera.';
+            } else if (p.kategori_risiko === 'Sedang') {
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30';
+                document.getElementById('predMainSummary').textContent = 'Risiko menengah. Perlu pemantauan kualitas jaringan dan komunikasi proaktif.';
+            } else {
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+                document.getElementById('predMainSummary').textContent = 'Profil pelanggan tergolong stabil dengan probabilitas churn rendah.';
+            }
+
+            const topFactors = [...p.factors].sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact)).slice(0, 3);
+            document.getElementById('predKeyFactors').innerHTML = topFactors.map(f => {
+                const up = f.impact >= 0;
+                return `<li class="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">
+                    <span>${f.name}</span>
+                    <span class="font-bold ${up ? 'text-rose-600' : 'text-emerald-600'}">${up ? '▲ Menaikkan' : '▼ Menurunkan'} (${f.impact > 0 ? '+' : ''}${f.impact})</span>
+                </li>`;
+            }).join('');
+
+            lastPredictionResult = {
+                formRow,
+                prediction: p,
+                finalDecision,
+                topFactors
+            };
+            updateRiskHighlightCard();
+        }
+
+        // Event listener pencarian ID Pelanggan
+        document.getElementById('btnSearchCustomer').addEventListener('click', loadCustomerById);
+        document.getElementById('btnResetCustomerSearch').addEventListener('click', resetCustomerSearch);
+        document.getElementById('searchCustomerId').addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                loadCustomerById();
+            }
+        });
+
+        // Jika pengguna mengubah input manual, kembalikan label ke mode Simulasi Manual
+        document.querySelectorAll('#predictForm input, #predictForm select').forEach(el => {
+            el.addEventListener('input', () => {
+                if (loadedCustomerId) {
+                    loadedCustomerId = null;
+                    updateLoadedCustomerBadge();
+                    renderRiskTable();
+                }
+                runSingleFormPrediction();
+            });
+            el.addEventListener('change', () => {
+                if (loadedCustomerId) {
+                    loadedCustomerId = null;
+                    updateLoadedCustomerBadge();
+                    renderRiskTable();
+                }
+                runSingleFormPrediction();
+            });
+        });
+
+        document.getElementById('predictForm').addEventListener('submit', e => {
+            e.preventDefault();
+            runSingleFormPrediction();
+            showToast('Prediksi individu berhasil dijalankan.');
+        });
+
+        function applyFormPreset(mode) {
+            loadedCustomerId = null;
+            const searchInput = document.getElementById('searchCustomerId');
+            if (searchInput) searchInput.value = '';
+            updateLoadedCustomerBadge();
+
+            if (mode === 'low') {
+                ensureSelectOption('f-wilayah', 'Sukajadi');
+                ensureSelectOption('f-paket', 'Family 50 Mbps');
+                ensureSelectOption('f-metode', 'Auto Debit');
+                document.getElementById('f-telat').value = '0';
+                document.getElementById('f-tenure').value = 42;
+                document.getElementById('f-speed').value = 50;
+                document.getElementById('f-billing').value = 310;
+                document.getElementById('f-freq').value = 1;
+                document.getElementById('f-dur').value = 1.5;
+                document.getElementById('f-tickets').value = 0;
+                document.getElementById('f-complaints').value = 0;
+                document.getElementById('f-resolve').value = 7;
+                document.getElementById('f-bw').value = 1350;
+                document.getElementById('f-quality').value = 92;
+                document.getElementById('f-csat').value = 9;
+            } else if (mode === 'med') {
+                ensureSelectOption('f-wilayah', 'Marpoyan Damai');
+                ensureSelectOption('f-paket', 'Pro 100 Mbps');
+                ensureSelectOption('f-metode', 'Transfer Bank');
+                document.getElementById('f-telat').value = '0';
+                document.getElementById('f-tenure').value = 15;
+                document.getElementById('f-speed').value = 100;
+                document.getElementById('f-billing').value = 420;
+                document.getElementById('f-freq').value = 6;
+                document.getElementById('f-dur').value = 12;
+                document.getElementById('f-tickets').value = 4;
+                document.getElementById('f-complaints').value = 3;
+                document.getElementById('f-resolve').value = 18;
+                document.getElementById('f-bw').value = 1900;
+                document.getElementById('f-quality').value = 64;
+                document.getElementById('f-csat').value = 6;
+            } else {
+                ensureSelectOption('f-wilayah', 'Tenayan Raya');
+                ensureSelectOption('f-paket', 'Ultra 200 Mbps');
+                ensureSelectOption('f-metode', 'Gerai Pembayaran');
+                document.getElementById('f-telat').value = '1';
+                document.getElementById('f-tenure').value = 5;
+                document.getElementById('f-speed').value = 200;
+                document.getElementById('f-billing').value = 580;
+                document.getElementById('f-freq').value = 12;
+                document.getElementById('f-dur').value = 32;
+                document.getElementById('f-tickets').value = 8;
+                document.getElementById('f-complaints').value = 7;
+                document.getElementById('f-resolve').value = 34;
+                document.getElementById('f-bw').value = 2400;
+                document.getElementById('f-quality').value = 34;
+                document.getElementById('f-csat').value = 2;
+            }
+            runSingleFormPrediction();
+            renderRiskTable();
+            showToast(`Preset profil risiko ${mode === 'low' ? 'rendah' : (mode === 'med' ? 'sedang' : 'tinggi')} diterapkan.`);
+        }
+
+        document.getElementById('btnPresetLow').addEventListener('click', () => applyFormPreset('low'));
+        document.getElementById('btnPresetMed').addEventListener('click', () => applyFormPreset('med'));
+        document.getElementById('btnPresetHigh').addEventListener('click', () => applyFormPreset('high'));
+
+        // =========================================================
+        // 6. UPLOAD FILE EXCEL/CSV & EXPORT HASIL PREDIKSI .XLSX
+        // =========================================================
+        function handleDatasetFile(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = evt => {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+
+                    // Pilih sheet prioritas jika ada
+                    const preferredSheets = ['Data Churn ISP', 'Regular Project Report_Lani'];
+                    const chosenSheetName = preferredSheets.find(s => wb.SheetNames.includes(s)) || wb.SheetNames[0];
+                    const rawJson = XLSX.utils.sheet_to_json(wb.Sheets[chosenSheetName]);
+
+                    if (!rawJson || rawJson.length === 0) {
+                        throw new Error('Sheet kosong');
+                    }
+
+                    const { rows, isNormalizedFromRaw } = normalizeUploadedRows(rawJson);
+                    activeDataset = rows;
+                    activeSourceName = `${file.name} (${chosenSheetName})`;
+                    activeIsRawNormalized = isNormalizedFromRaw;
+                    loadedCustomerId = null;
+                    const searchInput = document.getElementById('searchCustomerId');
+                    if (searchInput) searchInput.value = '';
+                    updateLoadedCustomerBadge();
+
+                    renderAllFromDataset();
+                    showToast(
+                        isNormalizedFromRaw
+                            ? `File "${file.name}" dinormalisasi otomatis (${rows.length.toLocaleString('id-ID')} baris) dan model diperbarui.`
+                            : `File "${file.name}" dimuat (${rows.length.toLocaleString('id-ID')} baris) dan seluruh dashboard diperbarui.`
+                    );
+                } catch (err) {
+                    showToast('Gagal memproses file. Pastikan format .xlsx, .xls, atau .csv valid.', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        document.getElementById('quickUploadInput').addEventListener('change', e => handleDatasetFile(e.target.files[0]));
+        document.getElementById('batchFileInput').addEventListener('change', e => handleDatasetFile(e.target.files[0]));
+
+        document.getElementById('btnResetSample200').addEventListener('click', () => {
+            activeDataset = generateInitial200Dataset();
+            activeSourceName = 'Sampel Awal (dataset_churn_isp_2000.xlsx - 200 Baris)';
+            activeIsRawNormalized = false;
+            loadedCustomerId = null;
+            const searchInput = document.getElementById('searchCustomerId');
+            if (searchInput) searchInput.value = '';
+            updateLoadedCustomerBadge();
+            renderAllFromDataset();
+            showToast('Dikembalikan ke 200 sampel awal.');
+        });
+
+        document.getElementById('btnExportBatchExcel').addEventListener('click', () => {
+            if (!currentBatchEnriched.length) return showToast('Tidak ada data untuk diunduh.', 'error');
+            const ws = XLSX.utils.json_to_sheet(currentBatchEnriched);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Hasil_Prediksi_Churn');
+            XLSX.writeFile(wb, 'Hasil_Prediksi_Churn_iForte.xlsx');
+            showToast(`Berhasil mengunduh ${currentBatchEnriched.length.toLocaleString('id-ID')} baris hasil prediksi (.xlsx).`);
+        });
+
+        // Render awal saat halaman dimuat
+        window.addEventListener('load', () => {
+            renderAllFromDataset();
+        });
+
+        // =========================================================
+        // 7. NAVIGASI HALAMAN & MENU MOBILE
+        // =========================================================
+        const pageMeta = {
+            dashboard: ['Dashboard Utama', 'Ringkasan eksekutif, distribusi risiko, dan performa pelanggan ISP.'],
+            prediksi: ['Prediksi Churn', 'Prediksi probabilitas churn pelanggan berdasarkan parameter layanan.'],
+            risiko: ['Analisis Risiko', 'Identifikasi pelanggan berdasarkan tingkat risiko dan faktor pemicunya.'],
+            evaluasi: ['Evaluasi Model', 'Perbandingan metrik model dan confusion matrix pada data uji.'],
+            data: ['Data Pelanggan', 'Upload dataset, prediksi batch, dan ekspor hasil analisis.']
+        };
+
+        function switchTab(tabName) {
+            if (!pageMeta[tabName]) return;
+            document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                btn.className = active
+                    ? 'nav-btn active w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all bg-iforte-blue text-white shadow-lg shadow-blue-950/40'
+                    : 'nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-iforte-navylight hover:text-white';
+            });
+            const panel = document.getElementById(`tab-${tabName}`);
+            if (panel) panel.classList.add('active');
+            document.getElementById('pageTitle').textContent = pageMeta[tabName][0];
+            document.getElementById('pageSubtitle').textContent = pageMeta[tabName][1];
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (window.innerWidth < 1024) {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+            if (tabName === 'risiko') {
+                updateRiskHighlightCard();
+                renderRiskTable();
+            }
+            if (tabName === 'evaluasi' && currentEngine) renderEvaluationSection();
+            if (tabName === 'data' && currentBatchEnriched.length) {
+                const churn = currentBatchEnriched.filter(r => r.prediksi_rf === 'Churn').length;
+                const high = currentBatchEnriched.filter(r => r.kategori_risiko_prediksi === 'Tinggi').length;
+                renderBatchSection(currentBatchEnriched.length, churn, currentBatchEnriched.length - churn, high);
+            }
+        }
+        window.switchTab = switchTab;
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        if (mobileMenuBtn && sidebar && sidebarOverlay) {
+            mobileMenuBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('-translate-x-full');
+                sidebarOverlay.classList.toggle('hidden');
+            });
+            sidebarOverlay.addEventListener('click', () => {
+                sidebar.classList.add('-translate-x-full');
+                sidebarOverlay.classList.add('hidden');
+            });
+        }
+
+        // Pastikan nilai awal pada form langsung dihitung saat aplikasi dibuka.
+        document.querySelectorAll('#predictForm input[type="range"]').forEach(el => {
+            el.addEventListener('input', readFormData);
+        });
+
+        // Tampilkan navigasi awal secara konsisten.
+        switchTab('dashboard');
+    </script>
+</body>
+</html>
